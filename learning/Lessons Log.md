@@ -19,6 +19,35 @@ Entry template:
 - Promoted to: (SYMPTOMS line, rule, lint, skill, or "not yet")
 ```
 
+### 2026-11-20: Roblox game modules can be unit-tested offline with Lune
+- Context: Grow a Monster v0.5 overhaul, no Studio open.
+- What happened: Config, Rules and Data's save migration needed tests without Studio.
+- Root cause: (technique) the modules use only Roblox datatypes plus `script.Parent`/`game:GetService` requires.
+- Fix / rule: load each module with `luau.load(source, { environment = env })`. Give `env` the `@lune/roblox` datatypes, a `script.Parent` proxy that maps to file paths, a fake `game` whose services are stubs, and a no-op `task.spawn` so autosave loops never start. See `games/grow-a-monster/tests/run.luau`.
+- Evidence: `lune run games/grow-a-monster/tests/run.luau` gives 229 passed, 0 failed. A planted syntax error and a bad config value gave 3 FAIL.
+- Label: Verified
+- Promoted to: not yet (candidate for `dev/` as a shared runner if a second game needs it)
+
+### 2026-11-20: `rokit install` can't finish from an agent shell
+- Context: installing the lint toolchain (`dev/lint/README.md`) on the laptop.
+- What happened: `rokit install` stopped with "The following tool has not been marked as trusted: JohnnyMorganz/luau-lsp". The shell has no stdin, so the trust prompts can't be answered.
+- Root cause: Rokit asks for a one-time interactive trust per tool, by design.
+- Fix / rule: the owner runs `rokit install` once in a real terminal and answers the prompts. Agents must not skip the trust check.
+- Evidence: Rokit 1.2.0 self-installed to `~/.rokit`; `rokit install < /dev/null` gave the error above.
+- Label: Verified
+- Promoted to: not yet (proposed one line for `dev/lint/README.md` setup)
+
+### 2026-11-20: Python edits on Windows turn LF files into CRLF
+- Context: patching Luau files with short Python scripts.
+- What happened: `git add` warned "CRLF will be replaced by LF" for every patched file. The commit diff stayed small because `core.autocrlf=true` normalises it.
+- Root cause: Python's text mode writes `
+` as `
+` on Windows.
+- Fix / rule: open with `newline=""` and keep the file's own line ending.
+- Evidence: commit 45c2b50 warnings; `git show --stat` showed only the real changes.
+- Label: Verified
+- Promoted to: not yet
+
 ### 2026-11-20: luau-lsp gives false "Unknown require" errors unless it runs from the project folder
 - Context: first Roblox type check of VFX Lab with luau-lsp + a Rojo sourcemap.
 - What happened: run from the repo root, every `require(ReplicatedStorage...)` came back as `Unknown require` (14 false errors).
