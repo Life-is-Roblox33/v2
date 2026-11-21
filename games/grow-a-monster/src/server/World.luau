@@ -536,7 +536,7 @@ function decorBuilders.Flowerbeds(info, parent)
 end
 
 function decorBuilders.Lanterns(info, parent)
-	for _, spot in { Vector3.new(-6, 0, -27), Vector3.new(6, 0, -27), Vector3.new(-16, 0, -6), Vector3.new(16, 0, -6) } do
+	for _, spot in { Vector3.new(-6, 0, -27), Vector3.new(6, 0, -27), Vector3.new(-20, 0, 2), Vector3.new(20, 0, 2) } do -- v0.5: side pair moved off the crate and the snack bush
 		Props.lantern(parent, info.CF * CFrame.new(spot + Vector3.new(0, info.Top, 0)), 1)
 	end
 end

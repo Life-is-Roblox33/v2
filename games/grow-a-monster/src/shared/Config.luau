@@ -367,7 +367,7 @@ Config.Feed = {
 
 -- Your own Snack Bush on your plot: safe (no Gardener), slow, and it teaches the loop in seconds.
 Config.PlotBush = {
-	Local = Vector3.new(-12, 0, -16), -- plot space (+Z away from the hub), beside where you spawn, clear of decor
+	Local = Vector3.new(-14, 0, -4), -- plot space (+Z away from the hub): beside the stage, mirroring the crate (Studio 2026-11-21: at (-12,-16) it filled the camera)
 	Kind = "Apple",
 	Yield = 3, -- snacks per shake (up to your free hands)
 	Regrow = 30,

@@ -19,6 +19,9 @@ local Stealth = {}
 
 function Stealth.start()
 	local gui = UI.screen("Stealth", 4)
+	-- The edge glow gets its own gui with no insets, so it starts at the real screen edge (inside the
+	-- safe area it began below the top bar with a hard line; seen in Studio 2026-11-21).
+	local edgeGui = UI.screen("StealthEdges", 3, Enum.ScreenInsets.None)
 
 	-- Edge glow: four gradient strips, invisible until he starts to see you.
 	local edges = {}
@@ -31,7 +34,7 @@ function Stealth.start()
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Active = false,
-		}, gui)
+		}, edgeGui)
 		UI.new("UIGradient", {
 			Rotation = rotation,
 			Transparency = NumberSequence.new(0, 1),

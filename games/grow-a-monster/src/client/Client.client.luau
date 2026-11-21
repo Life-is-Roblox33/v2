@@ -138,7 +138,9 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(0.25)
-		Hud.setFar((player:GetAttribute("Carrying") or 0) > 0 and isTooFar(myMonster()))
+		-- not inside the Grove: there "too far, go home" is wrong advice while you're still picking
+		local inGrove = player:GetAttribute("InGrove") == true
+		Hud.setFar(not inGrove and (player:GetAttribute("Carrying") or 0) > 0 and isTooFar(myMonster()))
 	end
 end)
 

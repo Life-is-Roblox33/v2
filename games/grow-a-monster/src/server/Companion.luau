@@ -408,9 +408,13 @@ function Companion.follow(model, target: Vector3?, standOff: number)
 		rec.StuckSince = nil
 		return
 	end
-	if dist <= stand then
+	-- Arrival band: MoveTo stops a little short of its point, so "close enough" must be wider than
+	-- `stand`. Without it the monster stood still just outside `stand`, the stuck check below fired, and
+	-- it hopped 10 studs into the air over and over (seen in Studio 2026-11-21, v0.4 bug).
+	if dist <= stand + 3 then
 		rec.Humanoid:MoveTo(pos)
 		rec.StuckSince = nil
+		rec.LastPos = pos
 		return
 	end
 	rec.Humanoid.WalkSpeed = (if dist > C.RunDistance then C.RunSpeed else C.WalkSpeed) * math.sqrt(rec.Scale)
