@@ -61,6 +61,18 @@ local function track(model: Instance)
 	end
 	models[id] = model
 	refresh(id)
+	-- A model's children (prompt, fruit) can replicate or stream in AFTER the model itself, so re-apply
+	-- the state when they arrive (found by the 2-player rbxtest: other players' bush prompts stayed on).
+	local queued = false
+	model.DescendantAdded:Connect(function()
+		if not queued then
+			queued = true
+			task.defer(function()
+				queued = false
+				refresh(id)
+			end)
+		end
+	end)
 end
 
 -- The leaf burst: one emitter, moved to the plant that was shaken.

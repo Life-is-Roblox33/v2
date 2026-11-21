@@ -1,0 +1,89 @@
+{
+  "status": "completed",
+  "meta": {
+    "players": [
+      "SparkingDev33"
+    ],
+    "startedAt": "2026-11-21T07:57:47Z",
+    "args": {
+      "suite": "smoke"
+    },
+    "place": "Game",
+    "placeId": 105451312356905,
+    "durationS": 1.9,
+    "savedAt": "2026-11-20T23:58:37-08:00",
+    "commit": "c0fdc05"
+  },
+  "suite": "smoke",
+  "schema": 1,
+  "results": [
+    {
+      "test": "world",
+      "check": "Map built",
+      "status": "PASS"
+    },
+    {
+      "test": "world",
+      "check": "Snack Grove built",
+      "status": "PASS"
+    },
+    {
+      "test": "world",
+      "status": "PASS",
+      "check": "one plot bush per plot",
+      "detail": 8
+    },
+    {
+      "test": "world",
+      "status": "PASS",
+      "check": "grove plants match Config",
+      "detail": 10
+    },
+    {
+      "test": "world",
+      "check": "Gardener exists",
+      "status": "PASS"
+    },
+    {
+      "test": "world",
+      "check": "remote Throw",
+      "status": "PASS"
+    },
+    {
+      "test": "world",
+      "check": "remote Notify",
+      "status": "PASS"
+    },
+    {
+      "test": "world",
+      "check": "remote Fx",
+      "status": "PASS"
+    },
+    {
+      "test": "player",
+      "check": "state loaded",
+      "status": "PASS"
+    },
+    {
+      "test": "player",
+      "status": "PASS",
+      "check": "Plot attribute",
+      "detail": 1
+    },
+    {
+      "test": "player",
+      "check": "CarryCap published",
+      "status": "PASS"
+    },
+    {
+      "test": "player",
+      "check": "objective text published",
+      "status": "PASS"
+    },
+    {
+      "test": "player",
+      "check": "monster spawned",
+      "status": "PASS"
+    }
+  ]
+}

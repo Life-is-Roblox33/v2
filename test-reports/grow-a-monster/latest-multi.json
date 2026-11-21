@@ -1,0 +1,112 @@
+{
+  "status": "completed",
+  "meta": {
+    "players": [
+      "Player1",
+      "Player2"
+    ],
+    "durationS": 14.6,
+    "args": {
+      "suite": "multi"
+    },
+    "place": "Server",
+    "placeId": 105451312356905,
+    "startedAt": "2026-11-21T08:03:41Z",
+    "savedAt": "2026-11-21T00:04:44-08:00",
+    "commit": "c0fdc05"
+  },
+  "suite": "multi",
+  "schema": 1,
+  "results": [
+    {
+      "status": "PASS",
+      "test": "setup",
+      "check": "different plots",
+      "detail": "1, 2"
+    },
+    {
+      "status": "PASS",
+      "test": "setup",
+      "check": "two monsters",
+      "detail": 2
+    },
+    {
+      "status": "PASS",
+      "test": "setup",
+      "check": "client probe channel"
+    },
+    {
+      "status": "PASS",
+      "test": "melon",
+      "check": "player 1 picks it"
+    },
+    {
+      "status": "PASS",
+      "test": "melon",
+      "check": "player 1's client hides it",
+      "detail": {
+        "found": true,
+        "promptEnabled": false,
+        "fruitVisible": false
+      }
+    },
+    {
+      "status": "PASS",
+      "test": "melon",
+      "check": "player 2's client still shows it",
+      "detail": {
+        "found": true,
+        "promptEnabled": true,
+        "fruitVisible": true
+      }
+    },
+    {
+      "status": "PASS",
+      "test": "melon",
+      "check": "player 2 picks it too"
+    },
+    {
+      "status": "PASS",
+      "test": "melon",
+      "check": "player 1 can't pick it twice",
+      "detail": 1
+    },
+    {
+      "status": "PASS",
+      "test": "bush",
+      "check": "player 2 sees no prompt on player 1's bush",
+      "detail": {
+        "found": true,
+        "promptEnabled": false,
+        "fruitVisible": true
+      }
+    },
+    {
+      "status": "PASS",
+      "test": "bush",
+      "check": "player 2 sees a prompt on their own bush",
+      "detail": {
+        "found": true,
+        "promptEnabled": true,
+        "fruitVisible": true
+      }
+    },
+    {
+      "status": "PASS",
+      "test": "bush",
+      "check": "server refuses player 2 on player 1's bush"
+    },
+    {
+      "status": "PASS",
+      "test": "feed",
+      "check": "player 1 volley landed",
+      "detail": 3
+    },
+    {
+      "status": "PASS",
+      "test": "feed",
+      "check": "player 2 volley landed",
+      "detail": 3
+    }
+  ]
+}

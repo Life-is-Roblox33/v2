@@ -279,6 +279,164 @@ function Tests.start(ctx)
 		end,
 	})
 
+	-- Two players: per-player plant cooldowns (also what each CLIENT sees), owner-only bushes,
+	-- and two feed volleys at the same time.
+	TH.register("multi", {
+		side = "server",
+		minPlayers = 2,
+		timeout = 120,
+		run = function()
+			local r = {}
+			local probe = ReplicatedStorage:FindFirstChild("_GamTestProbe")
+			local function ask(player, ids)
+				if not probe then
+					return nil
+				end
+				local token = tostring(math.random(1, 1e9))
+				local answer
+				local conn = probe.OnServerEvent:Connect(function(sender, t, a)
+					if sender == player and t == token and type(a) == "table" then
+						answer = a
+					end
+				end)
+				probe:FireClient(player, token, ids)
+				waitFor(function()
+					return answer
+				end, 5)
+				conn:Disconnect()
+				return answer
+			end
+
+			local players = Players:GetPlayers()
+			local p1, p2 = players[1], players[2]
+			local s1 = waitFor(function()
+				return ctx.state[p1]
+			end, 20)
+			local s2 = waitFor(function()
+				return ctx.state[p2]
+			end, 20)
+			local r1 = p1.Character and p1.Character:FindFirstChild("HumanoidRootPart")
+			local r2 = p2.Character and p2.Character:FindFirstChild("HumanoidRootPart")
+			if not (s1 and s2 and r1 and r2) then
+				result(r, "setup", "two players ready", false)
+				return r
+			end
+			result(r, "setup", "different plots", s1.Plot ~= s2.Plot, `{s1.Plot}, {s2.Plot}`)
+			result(
+				r,
+				"setup",
+				"two monsters",
+				#workspace.Monsters:GetChildren() == 2,
+				#workspace.Monsters:GetChildren()
+			)
+			result(r, "setup", "client probe channel", probe ~= nil)
+
+			-- The Golden Melon: both can pick it once each; the fruit hides only for the picker.
+			local melonId
+			for i, def in Config.Grove.Plants do
+				if def.Kind == "GoldenMelon" then
+					melonId = `G{i}`
+				end
+			end
+			local melon = plantById(ctx, melonId)
+			ctx.Grove.dropAll(p1)
+			ctx.Grove.dropAll(p2)
+			local spot = melon.Ground.Position + melon.Ground.LookVector * -4
+			standAt(r1, spot)
+			standAt(r2, spot + Vector3.new(3, 0, 0))
+			task.wait(0.3)
+			ctx.Grove.shake(p1, melon)
+			result(r, "melon", "player 1 picks it", ctx.Grove.carried(p1)[1] == "GoldenMelon")
+			task.wait(0.6)
+			local seen1 = ask(p1, { melonId })
+			local seen2 = ask(p2, { melonId })
+			result(
+				r,
+				"melon",
+				"player 1's client hides it",
+				seen1 ~= nil and seen1[melonId].fruitVisible == false and seen1[melonId].promptEnabled == false,
+				seen1 and seen1[melonId]
+			)
+			result(
+				r,
+				"melon",
+				"player 2's client still shows it",
+				seen2 ~= nil and seen2[melonId].fruitVisible == true and seen2[melonId].promptEnabled == true,
+				seen2 and seen2[melonId]
+			)
+			ctx.Grove.shake(p2, melon)
+			result(r, "melon", "player 2 picks it too", ctx.Grove.carried(p2)[1] == "GoldenMelon")
+			ctx.Grove.shake(p1, melon)
+			result(r, "melon", "player 1 can't pick it twice", #ctx.Grove.carried(p1) == 1, #ctx.Grove.carried(p1))
+			ctx.Grove.dropAll(p1)
+			ctx.Grove.dropAll(p2)
+
+			-- Bushes: each client sees only its own bush prompt; shaking someone else's is refused.
+			local bush1, bush2 = `P{s1.Plot}`, `P{s2.Plot}`
+			local view2 = ask(p2, { bush1, bush2 })
+			result(
+				r,
+				"bush",
+				"player 2 sees no prompt on player 1's bush",
+				view2 ~= nil and view2[bush1].promptEnabled == false,
+				view2 and view2[bush1]
+			)
+			result(
+				r,
+				"bush",
+				"player 2 sees a prompt on their own bush",
+				view2 ~= nil and view2[bush2].promptEnabled == true,
+				view2 and view2[bush2]
+			)
+			local b1 = plantById(ctx, bush1)
+			standAt(r2, b1.Ground.Position + b1.Ground.LookVector * -4)
+			task.wait(0.3)
+			ctx.Grove.shake(p2, b1)
+			result(r, "bush", "server refuses player 2 on player 1's bush", #ctx.Grove.carried(p2) == 0)
+
+			-- Two volleys at once
+			local fed1, fed2 = s1.Profile.Data.SnacksFed, s2.Profile.Data.SnacksFed
+			standAt(r1, s1.Monster.PrimaryPart.Position + Vector3.new(6, 0, 6))
+			standAt(r2, s2.Monster.PrimaryPart.Position + Vector3.new(6, 0, 6))
+			task.wait(0.5)
+			for _ = 1, 3 do
+				table.insert(ctx.Grove.carried(p1), "Burger")
+				table.insert(ctx.Grove.carried(p2), "Burger")
+			end
+			ctx.startFeeding(p1)
+			ctx.startFeeding(p2)
+			waitFor(function()
+				return not s1.Volley and not s2.Volley
+			end, 6)
+			task.wait(Config.FlightTime + 0.3)
+			result(
+				r,
+				"feed",
+				"player 1 volley landed",
+				s1.Profile.Data.SnacksFed - fed1 == 3,
+				s1.Profile.Data.SnacksFed - fed1
+			)
+			result(
+				r,
+				"feed",
+				"player 2 volley landed",
+				s2.Profile.Data.SnacksFed - fed2 == 3,
+				s2.Profile.Data.SnacksFed - fed2
+			)
+			return r
+		end,
+	})
+
+	-- Client probe channel, only in harness sessions (same rule as TestHarness).
+	local okArgs, args = pcall(function()
+		return game:GetService("StudioTestService"):GetTestArgs()
+	end)
+	if okArgs and type(args) == "table" and type(args.suite) == "string" then
+		local probe = Instance.new("RemoteEvent")
+		probe.Name = "_GamTestProbe"
+		probe.Parent = ReplicatedStorage
+	end
+
 	TH.start()
 end
 

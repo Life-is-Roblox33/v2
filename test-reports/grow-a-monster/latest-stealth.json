@@ -1,0 +1,48 @@
+{
+  "status": "completed",
+  "meta": {
+    "players": [
+      "SparkingDev33"
+    ],
+    "startedAt": "2026-11-21T07:59:49Z",
+    "args": {
+      "suite": "stealth"
+    },
+    "place": "Game",
+    "placeId": 105451312356905,
+    "durationS": 6.9,
+    "savedAt": "2026-11-21T00:00:45-08:00",
+    "commit": "c0fdc05"
+  },
+  "suite": "stealth",
+  "schema": 1,
+  "results": [
+    {
+      "test": "gardener",
+      "status": "PASS",
+      "check": "meter rose before the catch",
+      "detail": 0.9
+    },
+    {
+      "test": "gardener",
+      "check": "caught while carrying in sight",
+      "status": "PASS"
+    },
+    {
+      "test": "gardener",
+      "status": "PASS",
+      "check": "catch waits for the grace time",
+      "detail": 1.35
+    },
+    {
+      "test": "gardener",
+      "check": "empty hands are ignored",
+      "status": "PASS"
+    },
+    {
+      "test": "grass",
+      "check": "standing in tall grass sets Hidden",
+      "status": "PASS"
+    }
+  ]
+}

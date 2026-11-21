@@ -22,6 +22,7 @@ local Feel = require(script.Parent.Feel)
 local Guide = require(script.Parent.Guide)
 local Plants = require(script.Parent.Plants)
 local Stealth = require(script.Parent.Stealth)
+require(script.Parent.TestProbe).start() -- Studio rbxtest sessions only
 
 local player = Players.LocalPlayer
 

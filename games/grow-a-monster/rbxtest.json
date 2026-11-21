@@ -16,6 +16,12 @@
       "name": "stealth",
       "mode": "solo",
       "timeoutS": 150
+    },
+    {
+      "name": "multi",
+      "mode": "multi",
+      "players": 2,
+      "timeoutS": 240
     }
   ]
 }
