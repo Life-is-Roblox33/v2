@@ -63,7 +63,9 @@ local fakeTask = {
 	spawn = function() end, -- background loops (autosave) must not run in tests
 	defer = function() end,
 	delay = function() end,
-	wait = function() return 0 end,
+	wait = function()
+		return 0
+	end,
 }
 
 local function fakeService(name: string)
@@ -131,7 +133,7 @@ local Data = loadModule(`{ROOT}/server/Data.luau`)
 ---------------------------------------------------------------------------
 -- 2a. Config is well-formed
 ---------------------------------------------------------------------------
-local types = { Deliver = true, Golden = true, Backpack = true, Size = true, Combo = true }
+local types = { Deliver = true, Golden = true, Backpack = true, Shoes = true, Size = true, Combo = true }
 local function words(text: string): number
 	local n = 0
 	for _ in string.gmatch(text, "%S+") do
@@ -147,6 +149,8 @@ for i, obj in Config.Objectives do
 	check(`objective {i} text <= 8 words`, words(obj.Text) <= 8, obj.Text)
 	if obj.Type == "Backpack" then
 		check(`objective {i} backpack exists`, Config.Backpacks[obj.Goal] ~= nil)
+	elseif obj.Type == "Shoes" then
+		check(`objective {i} shoes exist`, Config.Shoes[obj.Goal] ~= nil)
 	elseif obj.Type == "Size" then
 		check(`objective {i} size goals increase`, obj.Goal > lastSize)
 		lastSize = obj.Goal
@@ -161,12 +165,19 @@ do
 		if obj.Type == "Backpack" then
 			owned = math.max(owned, obj.Goal)
 		elseif obj.Type == "Combo" then
-			check(`objective {i} combo fits the backpack owned by then`, obj.Goal <= Rules.capacity(owned), `needs {obj.Goal}, carry {Rules.capacity(owned)}`)
+			check(
+				`objective {i} combo fits the backpack owned by then`,
+				obj.Goal <= Rules.capacity(owned),
+				`needs {obj.Goal}, carry {Rules.capacity(owned)}`
+			)
 		end
 	end
 end
 for i, obj in Config.RepeatObjectives do
-	check(`repeat {i} type`, types[obj.Type] == true and obj.Type ~= "Backpack" and obj.Type ~= "Size")
+	check(
+		`repeat {i} type`,
+		types[obj.Type] == true and obj.Type ~= "Backpack" and obj.Type ~= "Shoes" and obj.Type ~= "Size"
+	)
 	check(`repeat {i} text <= 8 words`, words(obj.Text) <= 8, obj.Text)
 	if obj.Type == "Combo" then
 		check(`repeat {i} combo fits the biggest backpack`, obj.Goal <= Rules.capacity(#Config.Backpacks))
@@ -181,9 +192,22 @@ end
 for i, pack in Config.Backpacks do
 	check(`backpack {i} level matches index`, pack.Level == i)
 	if i > 1 then
-		check(`backpack {i} carries more and costs more`, pack.Carry > Config.Backpacks[i - 1].Carry and pack.Price > Config.Backpacks[i - 1].Price)
+		check(
+			`backpack {i} carries more and costs more`,
+			pack.Carry > Config.Backpacks[i - 1].Carry and pack.Price > Config.Backpacks[i - 1].Price
+		)
 	end
 end
+for i, shoes in Config.Shoes do
+	check(`shoes {i} level matches index`, shoes.Level == i)
+	if i > 1 then
+		check(
+			`shoes {i} sneakier and pricier`,
+			shoes.Grace > Config.Shoes[i - 1].Grace and shoes.Price > Config.Shoes[i - 1].Price
+		)
+	end
+end
+check("shoes level 1 is free and neutral", Config.Shoes[1].Price == 0 and Config.Shoes[1].Grace == 1)
 for i, plant in Config.Grove.Plants do
 	check(`grove plant {i} kind is a snack`, Config.Snacks[plant.Kind] ~= nil, plant.Kind)
 	check(`grove plant {i} regrows`, plant.Regrow > 0)
@@ -256,7 +280,17 @@ do
 	check("size status capped", p == 250 and g == 250)
 end
 
-check("offline capped", Rules.offlineEarnings(1000, 10 ^ 9) == math.floor(100 * Config.OfflineMaxSeconds * Config.OfflineShare))
+check("grace with no shoes", Rules.caughtGrace(1) == Config.Grove.CaughtGrace)
+check("grace grows with shoes", Rules.caughtGrace(4) > Rules.caughtGrace(2))
+check("grace bad level falls back", Rules.caughtGrace(0) == Config.Grove.CaughtGrace)
+check(
+	"shoes status",
+	(Rules.objectiveStatus({ Objective = 1, ObjectiveProgress = 0, Backpack = 1, Size = 1, Shoes = 1 })) == 0
+)
+check(
+	"offline capped",
+	Rules.offlineEarnings(1000, 10 ^ 9) == math.floor(100 * Config.OfflineMaxSeconds * Config.OfflineShare)
+)
 check("offline negative time", Rules.offlineEarnings(1000, -50) == 0)
 local look, prev = Rules.nextLook(1)
 check("first look", look == Config.Monster.Milestones[1] and prev == 0)
@@ -269,12 +303,30 @@ check("all looks", look == nil)
 local fresh = Data._newData()
 check("new save has BestCombo", fresh.BestCombo == 0)
 check("new save version 1", fresh.Version == 1)
-local old = { Version = 1, Coins = 120, Size = 31, Owned = { Apple = true }, Equipped = "Apple", LastSeen = 5, Backpack = 2, Objective = 4, ObjectiveProgress = 0, SnacksFed = 9 }
+local old = {
+	Version = 1,
+	Coins = 120,
+	Size = 31,
+	Owned = { Apple = true },
+	Equipped = "Apple",
+	LastSeen = 5,
+	Backpack = 2,
+	Objective = 4,
+	ObjectiveProgress = 0,
+	SnacksFed = 9,
+}
 local migrated = Data._migrate(old)
-check("v0.4 save keeps coins/size/objective", migrated.Coins == 120 and migrated.Size == 31 and migrated.Objective == 4 and migrated.Backpack == 2)
+check(
+	"v0.4 save keeps coins/size/objective",
+	migrated.Coins == 120 and migrated.Size == 31 and migrated.Objective == 4 and migrated.Backpack == 2
+)
 check("v0.4 save gains BestCombo = 0", migrated.BestCombo == 0)
+check("v0.4 save gains Shoes = 1", migrated.Shoes == 1)
 local bad = Data._migrate({ Version = 1, Coins = -5, Size = "x", Backpack = 99, BestCombo = -3, Objective = 0 })
-check("bad values cleaned", bad.Coins == 0 and bad.Size == 1 and bad.Backpack == #Config.Backpacks and bad.BestCombo == 0 and bad.Objective == 1)
+check(
+	"bad values cleaned",
+	bad.Coins == 0 and bad.Size == 1 and bad.Backpack == #Config.Backpacks and bad.BestCombo == 0 and bad.Objective == 1
+)
 check("newer save refused", not pcall(Data._migrate, { Version = 99 }))
 
 print(`\n{passed} passed, {failed} failed ({#files} files compiled)`)

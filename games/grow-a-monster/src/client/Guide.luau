@@ -138,7 +138,7 @@ function Guide.start(myMonster, Plants)
 		local objIndex = player:GetAttribute("ObjIndex") or 1
 		if objIndex == 1 and carrying == 0 and not insideGrove(pos) and Plants and Plants.isMyBushRipe() then
 			goal = Plants.myBushPosition() -- first objective: your own safe bush, right by you
-		elseif objType == "Backpack" and carrying == 0 and not insideGrove(pos) then
+		elseif (objType == "Backpack" or objType == "Shoes") and carrying == 0 and not insideGrove(pos) then
 			goal = backpackStand()
 		elseif insideGrove(pos) then
 			if carrying >= cap then

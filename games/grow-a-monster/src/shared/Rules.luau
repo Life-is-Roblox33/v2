@@ -18,6 +18,16 @@ function Rules.nextBackpack(backpackLevel: number)
 	return Config.Backpacks[backpackLevel + 1]
 end
 
+function Rules.nextShoes(level: number)
+	return Config.Shoes[level + 1]
+end
+
+-- Seconds the Gardener must see you before he catches you, with these shoes.
+function Rules.caughtGrace(shoesLevel: number): number
+	local shoes = Config.Shoes[shoesLevel] or Config.Shoes[1]
+	return Config.Grove.CaughtGrace * shoes.Grace
+end
+
 -- The objective for a saved index. Past the list, the repeat objectives cycle.
 function Rules.objective(index: number)
 	local list = Config.Objectives
@@ -34,6 +44,8 @@ function Rules.objectiveStatus(data): (number, number)
 	local obj = Rules.objective(data.Objective)
 	if obj.Type == "Backpack" then
 		return if data.Backpack >= obj.Goal then 1 else 0, 1
+	elseif obj.Type == "Shoes" then
+		return if (data.Shoes or 1) >= obj.Goal then 1 else 0, 1
 	elseif obj.Type == "Size" then
 		return math.min(math.floor(data.Size), obj.Goal), obj.Goal
 	end

@@ -319,8 +319,17 @@ Config.Backpacks = {
 	{ Level = 4, Name = "Giant Lunchbox", Carry = 12, Price = 12000 },
 }
 
+-- Sneaky Shoes (v0.5, bought at the same stand): the Gardener needs longer to catch you.
+-- Grace = Config.Grove.CaughtGrace * the level's multiplier. Level 1 is what you start with.
+Config.Shoes = {
+	{ Level = 1, Name = "Old Sneakers", Grace = 1, Price = 0 },
+	{ Level = 2, Name = "Soft Slippers", Grace = 1.25, Price = 4000 },
+	{ Level = 3, Name = "Ninja Socks", Grace = 1.5, Price = 30000 },
+	{ Level = 4, Name = "Cloud Boots", Grace = 1.8, Price = 200000 },
+}
+
 -- Objectives, in order. After the list ends, Config.RepeatObjectives cycle forever.
--- Types: Deliver (feed N snacks), Golden (feed N Golden Melons), Backpack (own level N), Size (reach size),
+-- Types: Deliver (feed N snacks), Golden (feed N Golden Melons), Backpack / Shoes (own level N), Size (reach size),
 -- Combo (feed N snacks in one FEED volley). Text stays short (8 words or fewer) so it reads on phones.
 -- Indices 1-5 keep their meaning from v0.4 so saved progress lands on the same step.
 Config.Objectives = {
@@ -334,7 +343,11 @@ Config.Objectives = {
 	{ Type = "Size", Goal = 1000, Text = "Grow to Size 1K to earn Wings!", Coins = 1500 },
 	{ Type = "Golden", Goal = 3, Text = "Steal 3 Golden Melons!", Coins = 2500 },
 	{ Type = "Backpack", Goal = 4, Text = "Buy the Giant Lunchbox (carry 12)", Coins = 3000 },
+	{ Type = "Shoes", Goal = 2, Text = "Buy Soft Slippers at the stand", Coins = 1000 },
 	{ Type = "Combo", Goal = 10, Text = "Feed a 10-snack combo!", Coins = 5000 },
+	{ Type = "Shoes", Goal = 3, Text = "Buy Ninja Socks at the stand", Coins = 5000 },
+	{ Type = "Size", Goal = 5000, Text = "Grow to Size 5K!", Coins = 10000 },
+	{ Type = "Shoes", Goal = 4, Text = "Buy Cloud Boots at the stand", Coins = 20000 },
 	{ Type = "Size", Goal = 10000, Text = "Grow to Size 10K for the Crown!", Coins = 20000 },
 }
 Config.RepeatObjectives = {

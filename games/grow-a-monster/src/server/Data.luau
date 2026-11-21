@@ -60,6 +60,7 @@ local function newData()
 		SnacksFed = 0, -- lifetime
 		-- v0.5 (additive: missing in older saves, filled by migrate; older servers keep it untouched)
 		BestCombo = 0, -- longest FEED volley ever
+		Shoes = 1, -- Config.Shoes level
 	}
 end
 
@@ -92,6 +93,7 @@ local function migrate(data)
 	data.ObjectiveProgress = math.max(0, math.floor(tonumber(data.ObjectiveProgress) or 0))
 	data.SnacksFed = math.max(0, math.floor(tonumber(data.SnacksFed) or 0))
 	data.BestCombo = math.max(0, math.floor(tonumber(data.BestCombo) or 0))
+	data.Shoes = math.clamp(math.floor(tonumber(data.Shoes) or 1), 1, #Config.Shoes)
 	data.Version = SCHEMA_VERSION
 	return data
 end

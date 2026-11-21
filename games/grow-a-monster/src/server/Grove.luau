@@ -590,8 +590,9 @@ local function watch()
 			if list and #list > 0 and inside and now >= gardener.PauseUntil and canSee(root.Position, 1) then
 				anyone = true
 				seenSince[player] = seenSince[player] or now
-				suspicion = math.clamp((now - seenSince[player]) / G.CaughtGrace, 0, 1)
-				if now - seenSince[player] >= G.CaughtGrace then
+				local grace = callbacks.grace(player) -- longer with better Sneaky Shoes
+				suspicion = math.clamp((now - seenSince[player]) / grace, 0, 1)
+				if now - seenSince[player] >= grace then
 					seenSince[player] = nil
 					suspicion = 0
 					gardener.PauseUntil = now + 1.6
@@ -655,7 +656,8 @@ function Grove.gardenerModel()
 end
 
 -- cb: isReady(player), capacity(player) -> number, notify(player, text), fx(player, kind, ...),
---     caught(player, gardenerModel), buyBackpack(player), ownsPlot(player, plotIndex) -> boolean
+--     caught(player, gardenerModel), buyBackpack(player), buyShoes(player),
+--     ownsPlot(player, plotIndex) -> boolean, grace(player) -> seconds
 function Grove.build(cb)
 	callbacks = cb
 	local dir = Vector3.new(math.cos(G.Angle), 0, math.sin(G.Angle))
@@ -703,11 +705,33 @@ function Grove.build(cb)
 			callbacks.buyBackpack(player)
 		end
 	end)
+	-- v0.5: Sneaky Shoes on the same stand (a second prompt; Roblox shows both, E and R on keyboard)
+	local shoesPrompt = Instance.new("ProximityPrompt")
+	shoesPrompt.ActionText = "Upgrade shoes"
+	shoesPrompt.ObjectText = "Sneaky Shoes"
+	shoesPrompt.HoldDuration = 0.3
+	shoesPrompt.MaxActivationDistance = 10
+	shoesPrompt.RequiresLineOfSight = false
+	shoesPrompt.KeyboardKeyCode = Enum.KeyCode.R
+	shoesPrompt.UIOffset = Vector2.new(0, 72)
+	shoesPrompt.Parent = bag
+	shoesPrompt.Triggered:Connect(function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - bag.Position).Magnitude < 16 then
+			callbacks.buyShoes(player)
+		end
+	end)
 	local board = Build.block(Vector3.new(7, 3.4, 0.4), P.Cream, standCF * CFrame.new(0, 8.4, -1.3), folder)
 	local lines = { "BACKPACKS" }
 	for _, b in Config.Backpacks do
 		if b.Price > 0 then
 			table.insert(lines, `{b.Name}: carry {b.Carry} - {b.Price} coins`)
+		end
+	end
+	table.insert(lines, "SNEAKY SHOES")
+	for _, sh in Config.Shoes do
+		if sh.Price > 0 then
+			table.insert(lines, `{sh.Name}: unseen x{sh.Grace} - {sh.Price} coins`)
 		end
 	end
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do -- readable from both sides

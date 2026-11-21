@@ -102,6 +102,7 @@ local function publish(player)
 	player:SetAttribute("ObjGoal", goal)
 	player:SetAttribute("ObjIndex", data.Objective)
 	player:SetAttribute("BestCombo", data.BestCombo)
+	player:SetAttribute("Shoes", data.Shoes)
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
 		stats.Size.Value = math.floor(data.Size)
@@ -218,6 +219,34 @@ Grove.build({
 		NotifyRemote:FireClient(player, `Bought the {nextPack.Name}! You can carry {nextPack.Carry} snacks.`)
 		FxRemote:FireClient(player, "Bought")
 		checkObjectives(player, s)
+	end,
+	buyShoes = function(player)
+		if not allow(player, "Buy", 2, 3) then
+			return
+		end
+		local s = state[player]
+		if not s or not Data.get(player) then
+			return
+		end
+		local data = s.Profile.Data
+		local nextShoes = Rules.nextShoes(data.Shoes)
+		if not nextShoes then
+			NotifyRemote:FireClient(player, "You have the sneakiest shoes already!")
+			return
+		end
+		if data.Coins < nextShoes.Price then
+			NotifyRemote:FireClient(player, `You need {nextShoes.Price - math.floor(data.Coins)} more coins for {nextShoes.Name}.`)
+			return
+		end
+		data.Coins -= nextShoes.Price
+		data.Shoes = nextShoes.Level
+		NotifyRemote:FireClient(player, `Bought {nextShoes.Name}! The Gardener needs longer to spot you.`)
+		FxRemote:FireClient(player, "Bought")
+		checkObjectives(player, s)
+	end,
+	grace = function(player)
+		local s = state[player]
+		return Rules.caughtGrace(if s then s.Profile.Data.Shoes else 1)
 	end,
 	ownsPlot = function(player, plotIndex)
 		local s = state[player]
