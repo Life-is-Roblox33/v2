@@ -37,9 +37,10 @@ local function firstPlayerState(ctx)
 	local s = player and waitFor(function()
 		return ctx.state[player]
 	end, 20)
-	local root = player and waitFor(function()
-		return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	end, 20)
+	local root = player
+		and waitFor(function()
+			return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		end, 20)
 	return player, s, root
 end
 
@@ -73,7 +74,13 @@ function Tests.start(ctx)
 			result(r, "world", "Map built", workspace:FindFirstChild("Map") ~= nil)
 			result(r, "world", "Snack Grove built", workspace:FindFirstChild("SnackGrove") ~= nil)
 			local bushes = workspace:FindFirstChild("PlotBushes")
-			result(r, "world", "one plot bush per plot", bushes ~= nil and #bushes:GetChildren() == Config.PlotCount, bushes and #bushes:GetChildren())
+			result(
+				r,
+				"world",
+				"one plot bush per plot",
+				bushes ~= nil and #bushes:GetChildren() == Config.PlotCount,
+				bushes and #bushes:GetChildren()
+			)
 			local groveCount = #ctx.Grove.plants() - Config.PlotCount
 			result(r, "world", "grove plants match Config", groveCount == #Config.Grove.Plants, groveCount)
 			result(r, "world", "Gardener exists", ctx.Grove.gardenerModel() ~= nil)
@@ -84,8 +91,19 @@ function Tests.start(ctx)
 			local player, s = firstPlayerState(ctx)
 			result(r, "player", "state loaded", s ~= nil)
 			if player and s then
-				result(r, "player", "Plot attribute", player:GetAttribute("Plot") == s.Plot, player:GetAttribute("Plot"))
-				result(r, "player", "CarryCap published", player:GetAttribute("CarryCap") == Rules.capacity(s.Profile.Data.Backpack))
+				result(
+					r,
+					"player",
+					"Plot attribute",
+					player:GetAttribute("Plot") == s.Plot,
+					player:GetAttribute("Plot")
+				)
+				result(
+					r,
+					"player",
+					"CarryCap published",
+					player:GetAttribute("CarryCap") == Rules.capacity(s.Profile.Data.Backpack)
+				)
 				result(r, "player", "objective text published", type(player:GetAttribute("ObjText")) == "string")
 				result(r, "player", "monster spawned", s.Monster ~= nil and s.Monster.Parent ~= nil)
 			end
@@ -105,7 +123,12 @@ function Tests.start(ctx)
 				return r
 			end
 			if s.Profile.State ~= "temporary" then
-				info(r, "setup", "skipped: this Studio session saves to DataStores; run with API access off", s.Profile.State)
+				info(
+					r,
+					"setup",
+					"skipped: this Studio session saves to DataStores; run with API access off",
+					s.Profile.State
+				)
 				return r
 			end
 			local data = s.Profile.Data
@@ -119,10 +142,22 @@ function Tests.start(ctx)
 			standAt(root, bush.Ground.Position + bush.Ground.LookVector * -4)
 			task.wait(0.3)
 			ctx.Grove.shake(player, bush)
-			result(r, "bush", "one shake fills the pocket", player:GetAttribute("Carrying") == Config.PlotBush.Yield, player:GetAttribute("Carrying"))
+			result(
+				r,
+				"bush",
+				"one shake fills the pocket",
+				player:GetAttribute("Carrying") == Config.PlotBush.Yield,
+				player:GetAttribute("Carrying")
+			)
 			ctx.Grove.dropAll(player)
 			ctx.Grove.shake(player, bush)
-			result(r, "bush", "regrowing bush gives nothing", player:GetAttribute("Carrying") == 0, player:GetAttribute("Carrying"))
+			result(
+				r,
+				"bush",
+				"regrowing bush gives nothing",
+				player:GetAttribute("Carrying") == 0,
+				player:GetAttribute("Carrying")
+			)
 
 			-- someone else's bush is refused
 			local other = plantById(ctx, `P{(s.Plot % Config.PlotCount) + 1}`)
@@ -151,10 +186,22 @@ function Tests.start(ctx)
 			end, 6)
 			task.wait(Config.FlightTime + 0.3)
 			result(r, "feed", "volley emptied the stack", done ~= nil and #ctx.Grove.carried(player) == 0)
-			result(r, "feed", "size grew by the combo rewards", data.Size - sizeBefore == expected, `{data.Size - sizeBefore} vs {expected}`)
+			result(
+				r,
+				"feed",
+				"size grew by the combo rewards",
+				data.Size - sizeBefore == expected,
+				`{data.Size - sizeBefore} vs {expected}`
+			)
 			result(r, "feed", "best combo recorded", data.BestCombo >= 3, data.BestCombo)
 			result(r, "feed", "objective 1 completed", data.Objective == 2, data.Objective)
-			result(r, "feed", "coins = feed + objective reward", data.Coins - coinsBefore >= expected * Config.CoinsPerGrowth + Config.Objectives[1].Coins, data.Coins - coinsBefore)
+			result(
+				r,
+				"feed",
+				"coins = feed + objective reward",
+				data.Coins - coinsBefore >= expected * Config.CoinsPerGrowth + Config.Objectives[1].Coins,
+				data.Coins - coinsBefore
+			)
 			result(r, "feed", "volley flag cleared", s.Volley == false)
 			info(r, "feed", "grove plant G1 present", grove ~= nil)
 			return r
@@ -191,7 +238,13 @@ function Tests.start(ctx)
 			local took = os.clock() - t0
 			result(r, "gardener", "meter rose before the catch", maxSeen > 0, maxSeen)
 			result(r, "gardener", "caught while carrying in sight", caught)
-			result(r, "gardener", "catch waits for the grace time", took >= Config.Grove.CaughtGrace - 0.1, math.floor(took * 100) / 100)
+			result(
+				r,
+				"gardener",
+				"catch waits for the grace time",
+				took >= Config.Grove.CaughtGrace - 0.1,
+				math.floor(took * 100) / 100
+			)
 
 			-- empty hands: never caught, meter stays 0
 			task.wait(2)

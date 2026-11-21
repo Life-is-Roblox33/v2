@@ -190,10 +190,11 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed then
 		return -- clicked a button or typing in chat
 	end
-	if input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonR2 then
-		throw() -- explains itself when your hands are empty
-	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and (player:GetAttribute("Carrying") or 0) > 0 then
-		throw() -- clicking the world only feeds when you have something to feed
+	-- F and R2 always try (throw() explains empty hands); a world click only feeds when you carry something.
+	local key = input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonR2
+	local click = input.UserInputType == Enum.UserInputType.MouseButton1 and (player:GetAttribute("Carrying") or 0) > 0
+	if key or click then
+		throw()
 	end
 end)
 

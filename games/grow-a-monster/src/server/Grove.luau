@@ -24,7 +24,8 @@ local carry = {} -- [player] = { snackId, ... }
 local carryVisual = {} -- [player] = { Model, ... }
 local seenSince = {} -- [player] = os.clock() when the Gardener first saw them (this sighting)
 local lastSuspicion = {} -- [player] = last value sent as the "Suspicion" attribute
-local callbacks = {}
+-- Set by Grove.build (see the cb list there). Typed loosely: the keys arrive after creation.
+local callbacks: { [string]: any } = {}
 local gardener -- { Model, Humanoid, Root, Alert (BillboardGui) }
 
 local SOLID = { CanCollide = true, CanQuery = true }

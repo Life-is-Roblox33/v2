@@ -38,10 +38,10 @@ function Stealth.start()
 		}, f)
 		table.insert(edges, f)
 	end
-	edge(Vector2.new(0, 0), UDim2.new(1, 0, 0.16, 0), 90)
-	edge(Vector2.new(0, 1), UDim2.new(1, 0, 0.16, 0), -90)
-	edge(Vector2.new(0, 0), UDim2.new(0.1, 0, 1, 0), 0)
-	edge(Vector2.new(1, 0), UDim2.new(0.1, 0, 1, 0), 180)
+	edge(Vector2.new(0, 0), UDim2.fromScale(1, 0.16), 90)
+	edge(Vector2.new(0, 1), UDim2.fromScale(1, 0.16), -90)
+	edge(Vector2.new(0, 0), UDim2.fromScale(0.1, 1), 0)
+	edge(Vector2.new(1, 0), UDim2.fromScale(0.1, 1), 180)
 
 	-- The "!" meter, under the objective card.
 	local holder = UI.new("Frame", {
@@ -82,7 +82,10 @@ function Stealth.start()
 		Visible = false,
 	}, gui)
 	UI.responsive(hiddenChip)
-	UI.text({ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 1, -10), Text = "HIDDEN in the grass" }, hiddenChip)
+	UI.text(
+		{ Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 1, -10), Text = "HIDDEN in the grass" },
+		hiddenChip
+	)
 
 	local wasSeen = false
 	local function update()

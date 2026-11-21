@@ -59,9 +59,7 @@ end
 -- Apply one fed snack to the objective progress (data is changed in place).
 function Rules.countFed(data, snackId: string, n: number)
 	local obj = Rules.objective(data.Objective)
-	if obj.Type == "Deliver" then
-		data.ObjectiveProgress += 1
-	elseif obj.Type == "Golden" and snackId == "GoldenMelon" then
+	if obj.Type == "Deliver" or (obj.Type == "Golden" and snackId == "GoldenMelon") then
 		data.ObjectiveProgress += 1
 	elseif obj.Type == "Combo" then
 		data.ObjectiveProgress = math.max(data.ObjectiveProgress, n)
