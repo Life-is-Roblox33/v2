@@ -1,11 +1,20 @@
 # Grow a Monster
 
-> **Status (2026-11-19): archived.** Paused in favor of [[games/snatch-the-sun/DESIGN|Snatch the Sun]]. Kept for a possible return; nothing deleted.
+> **Status (2026-11-20): back in development.** The v0.5 overhaul is on branch `grow-a-monster-overhaul` (not merged, not yet run in Studio). What changed: [[CHANGELOG]] · what still needs Studio: [[TESTING-v0.5]].
 
 
 > Sneak snacks out of the Grumpy Gardener's grove and feed your monster until it's huge.
 
 Idea source: [[Game Ideas]] (#2). Why it changed in v0.4: [[AUDIT-2026-11-19]] · [[New Roblox Hits - Design Lessons (Nov 2026)]] · [[DESIGN-v0.4-overhaul]] · Test log: [[TESTING-v0.4]]
+
+## v0.5: overhaul (2026-11-20)
+
+- **Your own Snack Bush** on your plot: the first feed happens about 10 s after spawn, no trip needed.
+- **FEED throws the whole stack** as a combo volley (+10% per snack, up to +100%): carrying more is worth the risk.
+- **Per-player plant cooldowns**: nobody can empty the Grove or take the Golden Melon away from everyone else.
+- **Readable stealth**: "HE SEES YOU!" meter, edge glow, HIDDEN chip; catch time 0.35 s → 0.8 s.
+- **12 objectives + 3 rotating repeats**, and a "Next look" bar on the HUD.
+- **Tests**: `lune run games/grow-a-monster/tests/run.luau` (offline) and `/rbx-test grow-a-monster` (Studio suites smoke, loop, stealth).
 
 ## v0.4: Snack Grove (2026-11-19)
 
@@ -57,6 +66,11 @@ Look: bright, cute-cartoony, cozy (Grow a Garden with a goofy edge). One palette
 | `src/shared/Props.luau` | ReplicatedStorage.Shared | Flowers, trees, bushes, rocks, crown |
 | `src/shared/FoodModels.luau` | ReplicatedStorage.Shared | The 6 food shapes |
 | `src/shared/Format.luau` | ReplicatedStorage.Shared | 1.2K / 3.4M number format |
+| `src/shared/Rules.luau` | ReplicatedStorage.Shared | v0.5: game maths (income, capacity, objectives, combo, rewards, offline, next look), shared by server and HUD |
+| `src/server/Tests.luau` | ServerScriptService | v0.5: Studio-only rbxtest suites (smoke, loop, stealth) |
+| `src/client/Plants.luau` | StarterPlayerScripts | v0.5: per-player plant fruit/prompt state, shake wiggle + leaves |
+| `src/client/Stealth.luau` | StarterPlayerScripts | v0.5: seen meter, edge glow, HIDDEN chip |
+| `tests/run.luau` | (offline, Lune) | v0.5: compile + config/rules/save-migration checks |
 | `src/server/Main.server.luau` | ServerScriptService | Plots, feeding, objectives, backpacks, companions following, income, leaderboard, fall safety |
 | `src/server/Grove.luau` | ServerScriptService | Snack Grove island, bridge, plants, tall grass, Grumpy Gardener (patrol + sight), carrying, backpack stand |
 | `src/server/Companion.luau` | ServerScriptService | Rigged monster companion: follow/wait, R15 animations, scaling, milestone looks, name tag |

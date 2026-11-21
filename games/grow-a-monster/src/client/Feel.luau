@@ -264,6 +264,25 @@ function Feel.purchased()
 	end
 end
 
+-- Caught by the Gardener: your snacks burst off your head, and the camera jolts.
+function Feel.caught()
+	local character = game:GetService("Players").LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local top = root.Position + Vector3.new(0, 4, 0)
+	burst(crumbs.Burger or crumbs[Config.StartingFood], top, 18)
+	burst(crumbs[Config.StartingFood], top, 12)
+	burst(flash, top, 1)
+	local camera = workspace.CurrentCamera
+	if camera and F.ScreenBump then
+		baseFov = baseFov or camera.FieldOfView
+		camera.FieldOfView = baseFov + 6
+		TweenService:Create(camera, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { FieldOfView = baseFov }):Play()
+	end
+end
+
 -- New look unlocked: sparkles round the monster.
 function Feel.milestone(serverModel)
 	local mouth = MonsterView.mouthPosition(serverModel)

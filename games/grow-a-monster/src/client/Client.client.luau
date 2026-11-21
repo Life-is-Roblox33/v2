@@ -258,11 +258,16 @@ FxRemote.OnClientEvent:Connect(function(kind, a, b, c, d, e)
 	elseif kind == "Caught" then
 		Sound.play("Caught")
 		flash(Config.Palette.Coral, 0.35)
-		Hud.toast("BONK! The Gardener caught you and took your snacks. Hide in the tall grass!", "warn")
+		Feel.caught()
+		Hud.toast("BONK! Caught! Hide in tall grass next time.", "warn")
 	elseif kind == "Objective" then
 		Sound.play("Milestone")
 		Feel.purchased()
-		Hud.toast(`Done! +{tonumber(b) or 0} coins`, "good")
+		local monster = myMonster()
+		if monster then
+			Feel.milestone(monster) -- sparkles on your monster too: it's the one being fed
+		end
+		Hud.toast(`Goal done! +{tonumber(b) or 0} coins`, "good")
 	elseif kind == "Bought" then
 		Sound.play("Purchase")
 		Feel.purchased()
