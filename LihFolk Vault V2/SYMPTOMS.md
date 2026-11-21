@@ -34,6 +34,7 @@ Look up a bug by what you see, not by API name. Grep this file for the words you
 - Lighting.Technology = Enum.Technology.Future errors from a script, and Technology no longer shows in Properties | Unified Lighting deprecated Technology (not scriptable) | Set LightingStyle and PrioritizeLightingQuality in Studio: Future = Realistic + on, ShadowMap = Soft + on, Voxel = Soft + off | [[Lighting Technologies and Settings]]
 
 ## UI, text, layout and mobile
+- screen-edge vignette or flash starts below the top bar with a hard line | Its ScreenGui uses CoreUISafeInsets | Put full-screen edge effects in a ScreenGui with ScreenInsets None; keep readable UI inside the safe area | [[Safe Areas and Insets]]
 
 - text looks bolder or wraps differently than the design (GothamBlack) | Gotham fonts were removed and now map to Montserrat | Use Font.new or Font.fromName with a current family; re-fit text measured for Gotham | [[Text Fonts and Rich Text]]
 - "10" reads as "1" plus a blob, letters look filled in | UIStroke too thick closes the glyph counters | Stroke at or below 7% of text size for rounded fonts | [[UIStroke on Text - Glyph Counters and the Stroke Ratio]]
@@ -137,6 +138,7 @@ Look up a bug by what you see, not by API name. Grep this file for the words you
 - attacker hears every hit twice | Server echo of a locally predicted hit not suppressed | Per-target echo window | [[Client Hit Prediction for Melee Feedback]]
 
 ## Physics, movement and network ownership
+- follower NPC or pet keeps jumping on the spot when you stand still | Its stuck check (moved < X studs) fires because MoveTo stops just outside the follow distance | Arrival band: treat "within distance + a few studs" as arrived, stop, and reset the stuck timer | [[Enemy and NPC Animation]]
 
 - driven car stutters or jitters when ownership changes, or exploiters teleport a car they drive | Frequent ownership switches or server ownership add jitter; a client-owned car's physics and Touched events are client-controlled | Set the driver as owner once on sit, SetNetworkOwnershipAuto on exit, SetNetworkOwner(nil) only for critical parts; the server validates checkpoints, lap times, speed and position | [[Network Ownership]] [[Genre Playbook - Racing and Driving]]
 - NPCs jitter or freeze briefly when players come close | NPC on automatic network ownership flipping between clients | SetNetworkOwner(nil) after spawn | [[Debugging Physics and Network Ownership]] [[Physics Assemblies and Constraints]]
@@ -185,6 +187,7 @@ Look up a bug by what you see, not by API name. Grep this file for the words you
 - effects out of sync by seconds between players | Timers built on os.clock() across client and server | Use workspace:GetServerTimeNow() | [[Client-Server Model]]
 - late joiners see the wrong state | State sent as one-off events | Attributes or properties set by the server | [[Debugging Client-Server Desync]] [[Replication Rules]]
 - remote handler errors because children are not there yet | Handler assumes children have replicated | Pass the data in the remote or react to ChildAdded | [[Replication Rules]]
+- client-side change (hide, disable a prompt) works on some models but not others; the prompt stays on | Code ran on the folder's ChildAdded, before the model's descendants replicated or streamed in | Re-apply the state on the model's DescendantAdded (deferred), not only on ChildAdded | [[Replication Rules]]
 - entities flicker in and out at range | Single interest radius | Enter and leave hysteresis | [[Interest Management and Per-Player Replication]]
 - private values visible on other players' clients | Data stored as attributes on the character or Player | PlayerGui holder or FireClient to the owner | [[Interest Management and Per-Player Replication]]
 - server and client "share" a module table but values differ | Each side runs its own copy of the module | Use remotes or attributes | [[Module Scripts and Requiring]]

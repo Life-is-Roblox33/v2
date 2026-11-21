@@ -1,0 +1,83 @@
+{
+  "status": "completed",
+  "meta": {
+    "players": [
+      "SparkingDev33"
+    ],
+    "startedAt": "2026-11-21T08:11:03Z",
+    "args": {
+      "suite": "loop"
+    },
+    "place": "Game",
+    "placeId": 105451312356905,
+    "durationS": 4.5,
+    "savedAt": "2026-11-21T00:11:54-08:00",
+    "commit": "7cf8658"
+  },
+  "suite": "loop",
+  "schema": 1,
+  "results": [
+    {
+      "test": "bush",
+      "check": "my plot bush exists",
+      "status": "PASS"
+    },
+    {
+      "test": "bush",
+      "status": "PASS",
+      "check": "one shake fills the pocket",
+      "detail": 3
+    },
+    {
+      "test": "bush",
+      "status": "PASS",
+      "check": "regrowing bush gives nothing",
+      "detail": 0
+    },
+    {
+      "test": "bush",
+      "check": "other players' bushes refused",
+      "status": "PASS"
+    },
+    {
+      "test": "feed",
+      "check": "volley emptied the stack",
+      "status": "PASS"
+    },
+    {
+      "test": "feed",
+      "status": "PASS",
+      "check": "size grew by the combo rewards",
+      "detail": "6 vs 6"
+    },
+    {
+      "test": "feed",
+      "status": "PASS",
+      "check": "best combo recorded",
+      "detail": 3
+    },
+    {
+      "test": "feed",
+      "status": "PASS",
+      "check": "objective 1 completed",
+      "detail": 2
+    },
+    {
+      "test": "feed",
+      "status": "PASS",
+      "check": "coins = feed + objective reward",
+      "detail": 60
+    },
+    {
+      "test": "feed",
+      "check": "volley flag cleared",
+      "status": "PASS"
+    },
+    {
+      "test": "feed",
+      "status": "INFO",
+      "check": "grove plant G1 present",
+      "detail": true
+    }
+  ]
+}

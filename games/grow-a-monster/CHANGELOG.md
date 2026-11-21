@@ -7,9 +7,18 @@ tags: [grow-a-monster, changelog]
 
 Back to [[README]] · Test log: [[TESTING-v0.5]]
 
-## v0.5 (2026-11-20, branch `grow-a-monster-overhaul`, not in Studio yet)
+## v0.5 (2026-11-20/21, branch `grow-a-monster-overhaul`)
 
-Everything below passed the offline checks (`lune run games/grow-a-monster/tests/run.luau`: 229 checks, all 25 scripts compile; `rojo build` OK). **None of it has run in Studio yet**: see [[TESTING-v0.5]].
+**Verified in Studio on 2026-11-21:** smoke 14/14, loop 10/10, stealth 5/5, 2-player multi 13/13, lint new 0, 263 offline checks. What still needs a human or a phone: [[TESTING-v0.5]].
+
+### Added after the first Studio run (2026-11-21)
+- **Sneaky Shoes** at the Backpack Stand (R key): Soft Slippers / Ninja Socks / Cloud Boots (4K / 30K / 200K) make the Gardener take ×1.25 / ×1.5 / ×1.8 longer to catch you. A coin sink for the stealth loop (coins had no use after the Giant Lunchbox). Saved as `Shoes` (additive, default 1).
+- Objectives: 3 Shoes steps and a Size 5K step (16 total). Objectives 1–5 are unchanged.
+- **Fixed (v0.4 bug):** the monster hopped ~10 studs over and over while you stood still.
+- **Fixed:** other players' Snack Bush prompts stayed enabled on your screen (found by the 2-player test).
+- Snack Bush moved out of the spawn camera (mirrors the crate); lanterns moved off the crate and bush.
+- Stealth edge glow starts at the real screen edge; no "Too far! Go home" inside the Grove.
+- Tests: `multi` 2-player suite with a Studio-only client probe, a smoke check for the hop bug, and `tests/economy.luau` (economy model).
 
 ### Core loop
 - **FEED throws your whole stack** as one quick volley (0.22 s apart) instead of one press per snack. Each snack after the first in a volley is worth +10% (up to +100%), so carrying more past the Gardener pays. "COMBO xN!" pops over the FEED button, and the gulp pitch rises along the combo. Your best combo is saved (`BestCombo`).

@@ -4,15 +4,15 @@
     "players": [
       "SparkingDev33"
     ],
-    "startedAt": "2026-11-21T07:59:49Z",
+    "startedAt": "2026-11-21T08:11:55Z",
     "args": {
       "suite": "stealth"
     },
     "place": "Game",
     "placeId": 105451312356905,
-    "durationS": 6.9,
-    "savedAt": "2026-11-21T00:00:45-08:00",
-    "commit": "c0fdc05"
+    "durationS": 6.7,
+    "savedAt": "2026-11-21T00:13:14-08:00",
+    "commit": "7cf8658"
   },
   "suite": "stealth",
   "schema": 1,
@@ -21,7 +21,7 @@
       "test": "gardener",
       "status": "PASS",
       "check": "meter rose before the catch",
-      "detail": 0.9
+      "detail": 0.8
     },
     {
       "test": "gardener",
@@ -32,7 +32,7 @@
       "test": "gardener",
       "status": "PASS",
       "check": "catch waits for the grace time",
-      "detail": 1.35
+      "detail": 1.18
     },
     {
       "test": "gardener",

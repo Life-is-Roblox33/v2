@@ -19,6 +19,42 @@ Entry template:
 - Promoted to: (SYMPTOMS line, rule, lint, skill, or "not yet")
 ```
 
+### 2026-11-21: client state set on ChildAdded misses children that replicate later
+- Context: Grow a Monster v0.5, per-player plant prompts (Plants.luau), 2-player rbxtest.
+- What happened: player 2's client showed an enabled prompt on player 1's Snack Bush.
+- Root cause: `track()` ran on the folder's ChildAdded; the prompt under the model hadn't replicated yet, so it kept its default `Enabled = true`.
+- Fix / rule: re-apply client state on the model's `DescendantAdded` (deferred).
+- Evidence: `test-reports/grow-a-monster/20261121-000333-multi.json` FAIL, then `20261121-000444-multi.json` PASS.
+- Label: Verified
+- Promoted to: SYMPTOMS.md (Remotes, networking and replication); multi suite check (enforced)
+
+### 2026-11-21: follower NPC hop loop from a stuck check with no arrival band
+- Context: first hands-off Play session of Grow a Monster v0.5 (the bug dates from v0.4).
+- What happened: with the player standing still, the companion jumped about 10 studs every couple of seconds and was framed behind the objective card.
+- Root cause: MoveTo stopped just outside `stand`, so the "moved < 0.4 studs → jump, then teleport" stuck logic fired forever.
+- Fix / rule: arrival band (`dist <= stand + 3` counts as arrived, and resets the stuck timer).
+- Evidence: server samples of bounding-box bottom 0.18 → 10.42 → 7.17; after the fix `smoke` reports 0 studs over 4 s.
+- Label: Verified
+- Promoted to: SYMPTOMS.md (Physics, movement); `smoke` check "stays on the ground while you stand still" (enforced)
+
+### 2026-11-21: screenshots right after Play starts can be stale or pre-load
+- Context: checking the spawn view with `screen_capture`.
+- What happened: a capture "12 s" into play showed 1 coin and no monster; 20 s later the same view showed 33 coins and the monster.
+- Root cause: the capture came from before meshes loaded (the HUD still showed the first second's numbers).
+- Fix / rule: before trusting a screenshot, check a live number in it (coins, size) against elapsed time, and confirm with `execute_luau` positions.
+- Evidence: captures first60_fix_t12 vs first60_fix_t30 in this session.
+- Label: Partially Verified (cause inferred from the HUD numbers)
+- Promoted to: not yet
+
+### 2026-11-21: make_review needs the Rokit tools on PATH
+- Context: building the review packet after `rokit install`.
+- What happened: `make_review.py` reported "lint tools missing" although `lint.py` worked in the same shell session.
+- Root cause: the shell that ran it did not have `~/.rokit/bin` on PATH (a fresh shell; Rokit's PATH change applies to new terminals).
+- Fix / rule: open a new terminal after `rokit self-install`, or `export PATH="$HOME/.rokit/bin:$PATH"`.
+- Evidence: same command gave NEEDS EVIDENCE without it and READY FOR APPROVAL with it.
+- Label: Verified
+- Promoted to: not yet
+
 ### 2026-11-20: Roblox game modules can be unit-tested offline with Lune
 - Context: Grow a Monster v0.5 overhaul, no Studio open.
 - What happened: Config, Rules and Data's save migration needed tests without Studio.

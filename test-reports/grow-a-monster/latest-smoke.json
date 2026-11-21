@@ -4,15 +4,15 @@
     "players": [
       "SparkingDev33"
     ],
-    "startedAt": "2026-11-21T07:57:47Z",
+    "startedAt": "2026-11-21T08:10:09Z",
     "args": {
       "suite": "smoke"
     },
     "place": "Game",
     "placeId": 105451312356905,
-    "durationS": 1.9,
-    "savedAt": "2026-11-20T23:58:37-08:00",
-    "commit": "c0fdc05"
+    "durationS": 9.4,
+    "savedAt": "2026-11-21T00:11:02-08:00",
+    "commit": "7cf8658"
   },
   "suite": "smoke",
   "schema": 1,
@@ -84,6 +84,12 @@
       "test": "player",
       "check": "monster spawned",
       "status": "PASS"
+    },
+    {
+      "test": "monster",
+      "status": "PASS",
+      "check": "stays on the ground while you stand still",
+      "detail": 0
     }
   ]
 }
