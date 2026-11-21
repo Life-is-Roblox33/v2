@@ -106,6 +106,25 @@ function Tests.start(ctx)
 				)
 				result(r, "player", "objective text published", type(player:GetAttribute("ObjText")) == "string")
 				result(r, "player", "monster spawned", s.Monster ~= nil and s.Monster.Parent ~= nil)
+				-- Regression (Studio 2026-11-21): with the player standing still, the monster used to
+				-- hop ~10 studs over and over (stuck check fired just outside its stand-off distance).
+				if s.Monster and s.Monster.PrimaryPart then
+					task.wait(3) -- let it walk over and settle
+					local root = s.Monster.PrimaryPart
+					local low, high = math.huge, -math.huge
+					for _ = 1, 40 do
+						low = math.min(low, root.Position.Y)
+						high = math.max(high, root.Position.Y)
+						task.wait(0.1)
+					end
+					result(
+						r,
+						"monster",
+						"stays on the ground while you stand still",
+						high - low < 2,
+						math.floor((high - low) * 10) / 10
+					)
+				end
 			end
 			return r
 		end,
