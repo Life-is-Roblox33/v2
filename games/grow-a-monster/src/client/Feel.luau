@@ -57,6 +57,15 @@ for _, food in Config.Foods do
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.1), NumberSequenceKeypoint.new(1, 1) }),
 	})
 end
+-- v0.5: snacks that aren't shop foods get their own crumb colour (was: red Apple crumbs for everything)
+crumbs.GoldenMelon = emitter({
+	Color = ColorSequence.new(Config.FoodColors.Gold, P.Cream),
+	LightEmission = 0.6,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) }),
+	Lifetime = NumberRange.new(0.4, 0.8),
+	Speed = NumberRange.new(12, 22),
+	Drag = 3,
+})
 -- one big soft flash at the mouth: the "payoff" frame of the bite
 local flash = emitter({
 	Color = ColorSequence.new(P.Cream),
@@ -224,7 +233,8 @@ function Feel.start(hudModule)
 end
 
 -- A monster ate. mine = it's the local player's monster.
-function Feel.ate(serverModel, foodId: string, growth: number, mine: boolean)
+-- combo: position of this snack in its FEED volley (1 = first). Higher combos sound higher.
+function Feel.ate(serverModel, foodId: string, growth: number, mine: boolean, combo: number?)
 	local mouth = MonsterView.mouthPosition(serverModel)
 	if not mouth then
 		return
@@ -239,7 +249,8 @@ function Feel.ate(serverModel, foodId: string, growth: number, mine: boolean)
 	end
 	local big = math.clamp(0.8 + math.log10(math.max(growth, 1)) * 0.35, 0.8, 1.8)
 	floatNumber(mouth + Vector3.new(0, 1.5 * scale, 0), `+{Format.short(growth)}`, if growth >= F.BumpMinGrowth then P.Bubblegum else P.Sunny, big)
-	Sound.play("Gulp", math.clamp(1.12 - math.log10(math.max(growth, 1)) * 0.08, 0.8, 1.15))
+	local n = math.clamp(combo or 1, 1, 12)
+	Sound.play("Gulp", math.clamp(1.12 - math.log10(math.max(growth, 1)) * 0.08, 0.8, 1.15) * (1 + (n - 1) * 0.04))
 	flyCoins(mouth, math.clamp(1 + math.floor(math.log10(math.max(growth, 1)) * 2), 1, F.CoinFlyMax))
 	bump(growth)
 end

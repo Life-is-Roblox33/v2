@@ -1,0 +1,21 @@
+{
+  "name": "grow-a-monster",
+  "rojoProject": "default.project.json",
+  "suites": [
+    {
+      "name": "smoke",
+      "mode": "solo",
+      "timeoutS": 120
+    },
+    {
+      "name": "loop",
+      "mode": "solo",
+      "timeoutS": 150
+    },
+    {
+      "name": "stealth",
+      "mode": "solo",
+      "timeoutS": 150
+    }
+  ]
+}

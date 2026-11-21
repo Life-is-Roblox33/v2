@@ -1,4 +1,4 @@
--- Grow a Monster: client entry (v0.4 Snack Grove). Wires input, server attributes and remotes to the
+-- Grow a Monster: client entry (v0.5). Wires input, server attributes and remotes to the
 -- HUD, guide line and effects. The client only ASKS the server to "throw" (feed the top carried snack);
 -- it never decides snacks, coins, size or objectives.
 local Players = game:GetService("Players")
@@ -20,6 +20,8 @@ local UI = require(script.Parent.UI)
 local Hud = require(script.Parent.Hud)
 local Feel = require(script.Parent.Feel)
 local Guide = require(script.Parent.Guide)
+local Plants = require(script.Parent.Plants)
+local Stealth = require(script.Parent.Stealth)
 
 local player = Players.LocalPlayer
 
@@ -27,6 +29,7 @@ Sound.preload()
 Decor.start()
 MonsterView.start()
 FoodFlight.start()
+Plants.start()
 
 ---------------------------------------------------------------------------
 -- My monster
@@ -93,7 +96,8 @@ Hud.build({
 })
 Hud.setShopVisible(false) -- v0.4: upgrades are sold at the Backpack Stand in the world
 Feel.start(Hud)
-Guide.start(myMonster)
+Guide.start(myMonster, Plants)
+Stealth.start()
 
 local function refreshAll()
 	local coins = player:GetAttribute("Coins") or 0
@@ -186,13 +190,10 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed then
 		return -- clicked a button or typing in chat
 	end
-	if input.KeyCode == Enum.KeyCode.F
-		or input.UserInputType == Enum.UserInputType.MouseButton1
-		or input.KeyCode == Enum.KeyCode.ButtonR2
-	then
-		if (player:GetAttribute("Carrying") or 0) > 0 or input.KeyCode ~= Enum.KeyCode.Unknown then
-			throw()
-		end
+	if input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonR2 then
+		throw() -- explains itself when your hands are empty
+	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and (player:GetAttribute("Carrying") or 0) > 0 then
+		throw() -- clicking the world only feeds when you have something to feed
 	end
 end)
 
@@ -229,15 +230,31 @@ MonsterView.onMilestone = function(model, milestone, isMine)
 	end
 end
 
-FxRemote.OnClientEvent:Connect(function(kind, a, b, c)
+FxRemote.OnClientEvent:Connect(function(kind, a, b, c, d, e)
 	if kind == "Throw" and typeof(a) == "Instance" then
 		FoodFlight.launch(a, b, c)
 	elseif kind == "Eat" and typeof(a) == "Instance" then
 		local growth = tonumber(c) or 1
-		Feel.ate(a, b, growth, a:GetAttribute("OwnerUserId") == player.UserId)
+		local combo = tonumber(d) or 1
+		local mine = a:GetAttribute("OwnerUserId") == player.UserId
+		Feel.ate(a, b, growth, mine, combo)
+		if mine then
+			Hud.combo(combo)
+			if e == true then
+				Hud.toast(`New best combo: x{combo}!`, "good")
+			end
+		end
 	elseif kind == "Picked" then
 		Sound.play("Shake")
 		UI.pop(Hud.throwButton(), 1.15)
+		Plants.shaken(if type(c) == "string" then c else nil, b)
+		local snack = Config.Snacks[a]
+		local count = tonumber(d) or 1
+		if snack and count > 1 then
+			Hud.toast(`+{count} {snack.Name}s! Now feed your monster.`, "good")
+		end
+	elseif kind == "Plant" and type(a) == "string" and type(b) == "number" then
+		Plants.picked(a, b)
 	elseif kind == "Caught" then
 		Sound.play("Caught")
 		flash(Config.Palette.Coral, 0.35)

@@ -29,6 +29,9 @@ if not storeOk then
 end
 
 local Data = {}
+-- Exposed for the offline unit tests (pure functions, no DataStore access).
+Data._newData = nil
+Data._migrate = nil
 local profiles = {} -- [Player] = profile
 
 local function deepCopy(value)
@@ -55,6 +58,8 @@ local function newData()
 		Objective = 1, -- index into Config.Objectives (past the end = repeat objective)
 		ObjectiveProgress = 0,
 		SnacksFed = 0, -- lifetime
+		-- v0.5 (additive: missing in older saves, filled by migrate; older servers keep it untouched)
+		BestCombo = 0, -- longest FEED volley ever
 	}
 end
 
@@ -86,9 +91,13 @@ local function migrate(data)
 	data.Objective = math.max(1, math.floor(tonumber(data.Objective) or 1))
 	data.ObjectiveProgress = math.max(0, math.floor(tonumber(data.ObjectiveProgress) or 0))
 	data.SnacksFed = math.max(0, math.floor(tonumber(data.SnacksFed) or 0))
+	data.BestCombo = math.max(0, math.floor(tonumber(data.BestCombo) or 0))
 	data.Version = SCHEMA_VERSION
 	return data
 end
+
+Data._newData = newData
+Data._migrate = migrate
 
 local function newSession(token)
 	return {

@@ -1,12 +1,14 @@
--- Grow a Monster: server game loop (v0.4 Snack Grove).
--- Rules (vault "Server Authority and Validation"): the client only says "throw" (feed the top snack you
--- carry to your monster). Shaking plants and buying backpacks go through ProximityPrompts that the
--- server range-checks. Snacks, growth, coins, objectives and the Gardener all live on the server.
+-- Grow a Monster: server game loop (v0.5).
+-- Rules (vault "Server Authority and Validation"): the client only says "throw" (feed your carried
+-- snacks to your monster, as one volley). Shaking plants and buying backpacks go through
+-- ProximityPrompts that the server range-checks. Snacks, growth, coins, combos, objectives and the
+-- Gardener all live on the server. The maths is in Shared/Rules (also used by the HUD and the tests).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rules = require(ReplicatedStorage.Shared.Rules)
 local Data = require(script.Parent.Data)
 local Companion = require(script.Parent.Companion)
 local World = require(script.Parent.World)
@@ -69,31 +71,16 @@ end
 ---------------------------------------------------------------------------
 -- Per-player state
 ---------------------------------------------------------------------------
-local state = {} -- [player] = { Profile, Plot, Monster, LastThrow }
+local state = {} -- [player] = { Profile, Plot, Monster, LastThrow, Volley }
 
-local function incomePerSecond(size)
-	return math.max(Config.MinIncome, math.floor(size * Config.IncomePerSize))
-end
-
+local incomePerSecond = Rules.incomePerSecond
 local function capacity(data)
-	local pack = Config.Backpacks[data.Backpack] or Config.Backpacks[1]
-	return pack.Carry
+	return Rules.capacity(data.Backpack)
 end
-
 local function currentObjective(data)
-	return Config.Objectives[data.Objective] or Config.RepeatObjective
+	return Rules.objective(data.Objective)
 end
-
--- Progress and goal of the current objective, as shown on the HUD.
-local function objectiveStatus(data)
-	local obj = currentObjective(data)
-	if obj.Type == "Backpack" then
-		return if data.Backpack >= obj.Goal then 1 else 0, 1
-	elseif obj.Type == "Size" then
-		return math.min(math.floor(data.Size), obj.Goal), obj.Goal
-	end
-	return math.min(data.ObjectiveProgress, obj.Goal), obj.Goal
-end
+local objectiveStatus = Rules.objectiveStatus
 
 -- Push the numbers the client needs to show (attributes replicate to everyone).
 local function publish(player)
@@ -114,6 +101,7 @@ local function publish(player)
 	player:SetAttribute("ObjProgress", progress)
 	player:SetAttribute("ObjGoal", goal)
 	player:SetAttribute("ObjIndex", data.Objective)
+	player:SetAttribute("BestCombo", data.BestCombo)
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
 		stats.Size.Value = math.floor(data.Size)
@@ -231,7 +219,21 @@ Grove.build({
 		FxRemote:FireClient(player, "Bought")
 		checkObjectives(player, s)
 	end,
+	ownsPlot = function(player, plotIndex)
+		local s = state[player]
+		return s ~= nil and s.Plot == plotIndex
+	end,
 })
+
+-- Every plot gets its own safe Snack Bush (only the owner can shake it): the first feed takes seconds.
+do
+	local stageLift = Config.Map.StageHeight + 0.3 -- plotGround sits on top of the monster's stage
+	local L = Config.PlotBush.Local
+	for i = 1, Config.PlotCount do
+		local ground = plotGround[i] * CFrame.new(L.X, -stageLift, L.Z - Config.Map.MonsterZ)
+		Grove.addPlotBush(i, ground * CFrame.Angles(0, math.rad(35), 0))
+	end
+end
 
 ---------------------------------------------------------------------------
 -- Join / leave
@@ -257,7 +259,8 @@ local function onPlayerAdded(player)
 	local data = profile.Data
 	World.setPlotOwner(plot, player)
 	local model = Companion.create(player, plot, plotGround[plot])
-	state[player] = { Profile = profile, Plot = plot, Monster = model, LastThrow = 0 }
+	state[player] = { Profile = profile, Plot = plot, Monster = model, LastThrow = 0, Volley = false }
+	player:SetAttribute("Plot", plot)
 	updatePlotDecor(player, state[player], false)
 	makeLeaderstats(player)
 	if model then
@@ -285,8 +288,7 @@ local function onPlayerAdded(player)
 
 	-- Offline earnings (from the TikTok notes: boosts retention)
 	if not profile.IsNew and (data.LastSeen or 0) > 0 then
-		local away = math.clamp(os.time() - data.LastSeen, 0, Config.OfflineMaxSeconds)
-		local earned = math.floor(incomePerSecond(data.Size) * away * Config.OfflineShare)
+		local earned = Rules.offlineEarnings(data.Size, os.time() - data.LastSeen)
 		if earned > 0 then
 			data.Coins += earned
 			publish(player)
@@ -334,67 +336,107 @@ for _, player in Players:GetPlayers() do
 end
 
 ---------------------------------------------------------------------------
--- Feeding: throw the top carried snack to your monster
+-- Feeding (v0.5): one FEED press throws your whole stack as a quick volley. The n-th snack of a
+-- volley is worth Rules.comboMultiplier(n). Every snack is re-validated before it leaves your hands.
 ---------------------------------------------------------------------------
-ThrowRemote.OnServerEvent:Connect(function(player)
-	if not allow(player, "Throw", 5, 5) then
-		return
-	end
-	local s = state[player]
-	if not s or not s.Monster or not Data.get(player) then
-		return
-	end
-	local now = os.clock()
-	if now - s.LastThrow < Config.ThrowCooldown then
-		return
+-- Why a throw can't happen right now (nil = it can). Checked before every snack of a volley.
+local function feedBlocker(player, s): string?
+	if state[player] ~= s or not s.Monster or not s.Monster.Parent or not Data.get(player) then
+		return "gone"
 	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local body = s.Monster.PrimaryPart
 	if not root or not humanoid or humanoid.Health <= 0 or not body then
-		return
+		return "gone"
 	end
 	if (root.Position - body.Position).Magnitude > Config.Companion.FeedRange + body.Size.X then
-		NotifyRemote:FireClient(player, "Get closer to your monster to feed it!")
-		return
+		return "far"
 	end
 	if Grove.isInside(root.Position) then
-		NotifyRemote:FireClient(player, "Your monster is waiting outside the Grove. Bring the snacks out!")
+		return "grove"
+	end
+	return nil
+end
+
+local function landSnack(player, s, snackId: string, n: number)
+	if state[player] ~= s or not Data.get(player) or not s.Monster or not s.Monster.Parent then
+		return -- player left mid-throw
+	end
+	local data = s.Profile.Data
+	local growth, coins = Rules.feedReward(snackId, n)
+	data.Size += growth
+	data.Coins += coins
+	data.SnacksFed += 1
+	Rules.countFed(data, snackId, n)
+	local newBest = n > data.BestCombo and n >= 2
+	if n > data.BestCombo then
+		data.BestCombo = n
+	end
+	Companion.setSize(s.Monster, data.Size)
+	updatePlotDecor(player, s, true)
+	FxRemote:FireAllClients("Eat", s.Monster, Config.Snacks[snackId].Model, growth, n, newBest)
+	checkObjectives(player, s)
+end
+
+local function runVolley(player, s)
+	local n = 0
+	while true do
+		local blocker = feedBlocker(player, s)
+		if blocker then
+			if n == 0 and blocker == "far" then
+				NotifyRemote:FireClient(player, "Get closer to your monster to feed it!")
+			elseif n == 0 and blocker == "grove" then
+				NotifyRemote:FireClient(player, "Your monster is waiting outside the Grove. Bring the snacks out!")
+			end
+			break
+		end
+		local snackId = Grove.takeSnack(player)
+		if not snackId then
+			break
+		end
+		n += 1
+		s.LastThrow = os.clock()
+		local root = player.Character.HumanoidRootPart
+		local from = root.Position + Vector3.new(0, 2, 0) + root.CFrame.LookVector * 2
+		Companion.face(s.Monster, root.Position, Config.FlightTime + 0.5)
+		FxRemote:FireAllClients("Throw", s.Monster, Config.Snacks[snackId].Model, from, n)
+		local monster = s.Monster
+		task.delay(Config.FlightTime * 0.55, function()
+			if monster.Parent and n % 2 == 1 then
+				Companion.hop(monster) -- jump up to catch it (every other snack, so hops don't stack)
+			end
+		end)
+		local index = n
+		task.delay(Config.FlightTime, landSnack, player, s, snackId, index)
+		task.wait(Config.Feed.VolleyInterval)
+	end
+end
+
+local function startFeeding(player)
+	local s = state[player]
+	if not s or s.Volley or not s.Monster or not Data.get(player) then
 		return
 	end
-	local snackId = Grove.takeSnack(player)
-	if not snackId then
+	if os.clock() - s.LastThrow < Config.ThrowCooldown then
 		return
 	end
-	s.LastThrow = now
-	local snack = Config.Snacks[snackId]
-	local from = root.Position + Vector3.new(0, 2, 0) + root.CFrame.LookVector * 2
-	Companion.face(s.Monster, root.Position, Config.FlightTime + 0.5)
-	FxRemote:FireAllClients("Throw", s.Monster, snack.Model, from)
-	task.delay(Config.FlightTime * 0.55, function()
-		if s.Monster and s.Monster.Parent then
-			Companion.hop(s.Monster) -- jump up to catch it
+	s.Volley = true
+	task.spawn(function()
+		local ok, err = pcall(runVolley, player, s)
+		s.Volley = false -- never leave a player unable to feed, even if something above errored
+		if not ok then
+			warn("[Main] feed volley error:", err)
 		end
 	end)
-	task.delay(Config.FlightTime, function()
-		local current = state[player]
-		if current ~= s or not Data.get(player) or not s.Monster or not s.Monster.Parent then
-			return -- player left mid-throw
-		end
-		local data = s.Profile.Data
-		data.Size += snack.Growth
-		data.Coins += snack.Growth * Config.CoinsPerGrowth
-		data.SnacksFed += 1
-		local obj = currentObjective(data)
-		if obj.Type == "Deliver" or (obj.Type == "Golden" and snackId == "GoldenMelon") then
-			data.ObjectiveProgress += 1
-		end
-		Companion.setSize(s.Monster, data.Size)
-		updatePlotDecor(player, s, true)
-		FxRemote:FireAllClients("Eat", s.Monster, snack.Model, snack.Growth)
-		checkObjectives(player, s)
-	end)
+end
+
+ThrowRemote.OnServerEvent:Connect(function(player)
+	if not allow(player, "Throw", 5, 5) then
+		return
+	end
+	startFeeding(player)
 end)
 
 ---------------------------------------------------------------------------
@@ -470,3 +512,21 @@ task.spawn(function()
 		end
 	end
 end)
+
+---------------------------------------------------------------------------
+-- Studio-only automated test suites (rbxtest). Live servers never load them.
+---------------------------------------------------------------------------
+if RunService:IsStudio() then
+	local ok, Tests = pcall(require, script.Parent.Tests)
+	if ok then
+		Tests.start({
+			state = state,
+			startFeeding = startFeeding,
+			plotGround = plotGround,
+			Grove = Grove,
+			Data = Data,
+		})
+	else
+		warn("[Main] test suites not loaded:", Tests)
+	end
+end

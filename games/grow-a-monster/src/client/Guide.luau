@@ -51,7 +51,23 @@ local function nearestRipePlant(from: Vector3, wantKind: string?)
 	return best
 end
 
-function Guide.start(myMonster)
+-- The Backpack Stand never moves: find it once (v0.4 scanned the whole Grove every frame).
+local standPos
+local function backpackStand(): Vector3?
+	if standPos then
+		return standPos
+	end
+	local grove = workspace:FindFirstChild("SnackGrove")
+	for _, d in (grove and grove:GetDescendants() or {}) do
+		if d:IsA("ProximityPrompt") and d.ObjectText == "Backpack Stand" then
+			standPos = d.Parent.Position
+			break
+		end
+	end
+	return standPos
+end
+
+function Guide.start(myMonster, Plants)
 	local target = Instance.new("Part")
 	target.Name = "GuideTarget"
 	target.Anchored = true
@@ -97,6 +113,7 @@ function Guide.start(myMonster)
 	arrow.Parent = marker
 
 	local a0
+	local lastPick, pickedPlant = 0, nil
 	RunService.Heartbeat:Connect(function()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -118,19 +135,22 @@ function Guide.start(myMonster)
 		local objType = player:GetAttribute("ObjType")
 		local pos = root.Position
 		local goal
-		if objType == "Backpack" and carrying == 0 and not insideGrove(pos) then
-			local grove = workspace:FindFirstChild("SnackGrove")
-			for _, d in (grove and grove:GetDescendants() or {}) do
-				if d:IsA("ProximityPrompt") and d.ObjectText == "Backpack Stand" then
-					goal = d.Parent.Position
-					break
-				end
-			end
+		local objIndex = player:GetAttribute("ObjIndex") or 1
+		if objIndex == 1 and carrying == 0 and not insideGrove(pos) and Plants and Plants.isMyBushRipe() then
+			goal = Plants.myBushPosition() -- first objective: your own safe bush, right by you
+		elseif objType == "Backpack" and carrying == 0 and not insideGrove(pos) then
+			goal = backpackStand()
 		elseif insideGrove(pos) then
 			if carrying >= cap then
 				goal = gatePos
 			else
-				goal = nearestRipePlant(pos, if objType == "Golden" then "GoldenMelon" else nil) or gatePos
+				-- re-pick the plant 5 times a second, not every frame
+				local now = os.clock()
+				if now - lastPick > 0.2 then
+					lastPick = now
+					pickedPlant = nearestRipePlant(pos, if objType == "Golden" then "GoldenMelon" else nil)
+				end
+				goal = pickedPlant or gatePos
 			end
 		elseif carrying > 0 then
 			local monster = myMonster()

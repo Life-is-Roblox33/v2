@@ -16,10 +16,14 @@ local TAU = math.pi * 2
 local Grove = {}
 
 local groveCF -- local frame: origin = grove centre at ground level, -Z points back to the main island
-local plants = {} -- { Def, Model, Fruit = {parts}, Prompt, ReadyAt }
+local plants = {} -- { Id, Def, Model, Prompt, Ground, OwnerPlot? }
+-- v0.5: every player has their own cooldown per plant, so one player can't empty the Grove (or take
+-- the only Golden Melon) for everyone. Clients hide fruit locally from the "Plant" cue.
+local readyAt = {} -- [player] = { [plantId] = os.clock() when ripe again }
 local carry = {} -- [player] = { snackId, ... }
 local carryVisual = {} -- [player] = { Model, ... }
 local seenSince = {} -- [player] = os.clock() when the Gardener first saw them (this sighting)
+local lastSuspicion = {} -- [player] = last value sent as the "Suspicion" attribute
 local callbacks = {}
 local gardener -- { Model, Humanoid, Root, Alert (BillboardGui) }
 
@@ -171,9 +175,9 @@ end
 ---------------------------------------------------------------------------
 -- Plants
 ---------------------------------------------------------------------------
-local function buildPlant(def, folder, index)
+local function buildPlant(def, folder, index, groundOverride: CFrame?, plantId: string?, ownerPlot: number?)
 	local m = Build.model(`{def.Kind}Plant{index}`, folder)
-	local ground = at(def.Pos.X, 0, def.Pos.Z) * CFrame.Angles(0, (index * 1.7) % TAU, 0)
+	local ground = groundOverride or at(def.Pos.X, 0, def.Pos.Z) * CFrame.Angles(0, (index * 1.7) % TAU, 0)
 	local fruitSpots
 	if def.Kind == "Apple" then
 		Props.bush(m, ground, 1.15, P.Bubblegum)
@@ -198,6 +202,7 @@ local function buildPlant(def, folder, index)
 		local food = FoodModels.build(Config.Snacks[def.Kind].Model)
 		Build.scaleModel(food, scale)
 		food:PivotTo(ground * CFrame.new(spot))
+		food.Name = "Fruit"
 		food.Parent = m
 		table.insert(fruit, food)
 	end
@@ -230,27 +235,17 @@ local function buildPlant(def, folder, index)
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.Parent = anchor
 
-	local plant = { Def = def, Model = m, Fruit = fruit, Prompt = prompt, ReadyAt = 0, Ground = ground }
+	local id = plantId or `G{index}`
+	m:SetAttribute("PlantId", id)
+	if ownerPlot then
+		m:SetAttribute("PlotIndex", ownerPlot)
+	end
+	local plant = { Id = id, Def = def, Model = m, Prompt = prompt, Ground = ground, OwnerPlot = ownerPlot }
 	prompt.Triggered:Connect(function(player)
 		Grove.shake(player, plant)
 	end)
 	table.insert(plants, plant)
-end
-
-local function setFruitVisible(plant, visible)
-	for _, food in plant.Fruit do
-		for _, d in food:GetDescendants() do
-			if d:IsA("BasePart") then
-				if d:GetAttribute("BaseT") == nil then
-					d:SetAttribute("BaseT", d.Transparency)
-				end
-				d.Transparency = if visible then d:GetAttribute("BaseT") else 1
-			elseif d:IsA("ParticleEmitter") or d:IsA("PointLight") then
-				d.Enabled = visible
-			end
-		end
-	end
-	plant.Prompt.Enabled = visible
+	return plant
 end
 
 ---------------------------------------------------------------------------
@@ -317,6 +312,8 @@ function Grove.clear(player)
 	carry[player] = nil
 	carryVisual[player] = nil
 	seenSince[player] = nil
+	lastSuspicion[player] = nil
+	readyAt[player] = nil
 end
 
 function Grove.onCharacter(player)
@@ -335,8 +332,14 @@ function Grove.shake(player, plant)
 	if (root.Position - plant.Ground.Position).Magnitude > G.PromptRange + 6 then
 		return -- too far: prompts are client-side, so re-check range here
 	end
-	if os.clock() < plant.ReadyAt then
+	if plant.OwnerPlot and not callbacks.ownsPlot(player, plant.OwnerPlot) then
+		callbacks.notify(player, "That's someone else's snack bush. Yours is on your plot!")
 		return
+	end
+	local mine = readyAt[player] or {}
+	readyAt[player] = mine
+	if os.clock() < (mine[plant.Id] or 0) then
+		return -- still regrowing (for this player)
 	end
 	local list = carry[player] or {}
 	carry[player] = list
@@ -346,16 +349,33 @@ function Grove.shake(player, plant)
 		return
 	end
 	local snackId = plant.Def.Kind
-	table.insert(list, snackId)
-	plant.ReadyAt = os.clock() + plant.Def.Regrow
-	setFruitVisible(plant, false)
+	local count = math.min(plant.Def.Yield or 1, cap - #list)
+	for _ = 1, count do
+		table.insert(list, snackId)
+	end
+	mine[plant.Id] = os.clock() + plant.Def.Regrow
 	refreshCarryVisual(player)
-	callbacks.fx(player, "Picked", snackId, plant.Ground.Position + Vector3.new(0, 4, 0))
-	task.delay(plant.Def.Regrow, function()
-		if os.clock() >= plant.ReadyAt - 0.05 then
-			setFruitVisible(plant, true)
-		end
-	end)
+	callbacks.fx(player, "Picked", snackId, plant.Ground.Position + Vector3.new(0, 4, 0), plant.Id, count)
+	callbacks.fx(player, "Plant", plant.Id, workspace:GetServerTimeNow() + plant.Def.Regrow)
+end
+
+-- A safe snack bush on a plot (only the plot's owner can shake it). Built once per plot at startup.
+function Grove.addPlotBush(plotIndex: number, ground: CFrame)
+	local def = { Kind = Config.PlotBush.Kind, Yield = Config.PlotBush.Yield, Regrow = Config.PlotBush.Regrow }
+	local folder = workspace:FindFirstChild("PlotBushes")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "PlotBushes"
+		folder.Parent = workspace
+	end
+	local plant = buildPlant(def, folder, plotIndex, ground, `P{plotIndex}`, plotIndex)
+	plant.Model.Name = `PlotBush{plotIndex}`
+	plant.Prompt.ObjectText = "Your Snack Bush"
+	return plant
+end
+
+function Grove.plants()
+	return plants
 end
 
 ---------------------------------------------------------------------------
@@ -564,11 +584,15 @@ local function watch()
 			local list = carry[player]
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if list and #list > 0 and root and Grove.isInside(root.Position) and now >= gardener.PauseUntil and canSee(root.Position, 1) then
+			local inside = root ~= nil and Grove.isInside(root.Position)
+			local suspicion = 0
+			if list and #list > 0 and inside and now >= gardener.PauseUntil and canSee(root.Position, 1) then
 				anyone = true
 				seenSince[player] = seenSince[player] or now
+				suspicion = math.clamp((now - seenSince[player]) / G.CaughtGrace, 0, 1)
 				if now - seenSince[player] >= G.CaughtGrace then
 					seenSince[player] = nil
+					suspicion = 0
 					gardener.PauseUntil = now + 1.6
 					local pos = gardener.Root.Position
 					gardener.Root.CFrame = CFrame.lookAt(pos, Vector3.new(root.Position.X, pos.Y, root.Position.Z))
@@ -578,6 +602,19 @@ local function watch()
 				end
 			else
 				seenSince[player] = nil
+			end
+			-- Replicate the meter in 0.1 steps, only when it changes; plus "hidden in grass" and "in the Grove".
+			suspicion = math.floor(suspicion * 10 + 0.5) / 10
+			if lastSuspicion[player] ~= suspicion then
+				lastSuspicion[player] = suspicion
+				player:SetAttribute("Suspicion", suspicion)
+			end
+			local hidden = inside and hiddenInGrass(root.Position)
+			if player:GetAttribute("Hidden") ~= hidden then
+				player:SetAttribute("Hidden", hidden)
+			end
+			if player:GetAttribute("InGrove") ~= inside then
+				player:SetAttribute("InGrove", inside)
 			end
 		end
 		gardener.Alert.Enabled = anyone
@@ -617,7 +654,7 @@ function Grove.gardenerModel()
 end
 
 -- cb: isReady(player), capacity(player) -> number, notify(player, text), fx(player, kind, ...),
---     caught(player, gardenerModel), buyBackpack(player)
+--     caught(player, gardenerModel), buyBackpack(player), ownsPlot(player, plotIndex) -> boolean
 function Grove.build(cb)
 	callbacks = cb
 	local dir = Vector3.new(math.cos(G.Angle), 0, math.sin(G.Angle))

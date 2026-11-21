@@ -287,7 +287,7 @@ Config.Grove = {
 		{ Kind = "Burger", Pos = Vector3.new(0, 0, -20), Regrow = 40 },
 		{ Kind = "Cake", Pos = Vector3.new(-18, 0, 44), Regrow = 60 },
 		{ Kind = "Cake", Pos = Vector3.new(22, 0, 46), Regrow = 60 },
-		{ Kind = "GoldenMelon", Pos = Vector3.new(0, 0, 58), Regrow = 150 },
+		{ Kind = "GoldenMelon", Pos = Vector3.new(0, 0, 58), Regrow = 90 }, -- per player since v0.5
 	},
 	ShakeTime = 0.6, -- hold seconds on the prompt
 	PromptRange = 9,
@@ -307,7 +307,7 @@ Config.Grove = {
 	SightRange = 30, -- studs
 	SightAngle = 38, -- degrees either side of where he faces
 	SightCheck = 0.15, -- seconds between checks
-	CaughtGrace = 0.35, -- you must stay seen this long before he catches you (fair, readable)
+	CaughtGrace = 0.8, -- seen this long = caught; the HUD shows a filling "!" meter meanwhile (v0.5: was 0.35)
 	MonsterWaitDistance = 10, -- your monster waits this far outside the gate
 }
 
@@ -319,16 +319,46 @@ Config.Backpacks = {
 	{ Level = 4, Name = "Giant Lunchbox", Carry = 12, Price = 12000 },
 }
 
--- Objectives, in order. After the list ends, "Repeat" deliveries keep going.
--- Types: Deliver (feed N snacks), Golden (feed a Golden Melon), Backpack (own level N), Size (reach size)
+-- Objectives, in order. After the list ends, Config.RepeatObjectives cycle forever.
+-- Types: Deliver (feed N snacks), Golden (feed N Golden Melons), Backpack (own level N), Size (reach size),
+-- Combo (feed N snacks in one FEED volley). Text stays short (8 words or fewer) so it reads on phones.
+-- Indices 1-5 keep their meaning from v0.4 so saved progress lands on the same step.
 Config.Objectives = {
-	{ Type = "Deliver", Goal = 3, Text = "Your monster is starving! Bring 3 snacks from the Snack Grove", Coins = 40 },
-	{ Type = "Deliver", Goal = 6, Text = "Bring 6 more snacks. Burger Shrubs give more!", Coins = 80 },
-	{ Type = "Backpack", Goal = 2, Text = "Buy the Bigger Backpack at the stand by the Grove", Coins = 50 },
+	{ Type = "Deliver", Goal = 3, Text = "Shake your snack bush, then feed your monster!", Coins = 40 },
+	{ Type = "Deliver", Goal = 6, Text = "Steal 6 snacks from the Snack Grove!", Coins = 80 },
+	{ Type = "Backpack", Goal = 2, Text = "Buy the Bigger Backpack by the bridge", Coins = 50 },
 	{ Type = "Golden", Goal = 1, Text = "Sneak the Golden Melon past the Gardener!", Coins = 250 },
 	{ Type = "Size", Goal = 250, Text = "Grow your monster to Size 250!", Coins = 500 },
+	{ Type = "Combo", Goal = 5, Text = "Feed a 5-snack combo!", Coins = 400 },
+	{ Type = "Backpack", Goal = 3, Text = "Buy the Snack Sack (carry 8)", Coins = 600 },
+	{ Type = "Size", Goal = 1000, Text = "Grow to Size 1K to earn Wings!", Coins = 1500 },
+	{ Type = "Golden", Goal = 3, Text = "Steal 3 Golden Melons!", Coins = 2500 },
+	{ Type = "Backpack", Goal = 4, Text = "Buy the Giant Lunchbox (carry 12)", Coins = 3000 },
+	{ Type = "Combo", Goal = 10, Text = "Feed a 10-snack combo!", Coins = 5000 },
+	{ Type = "Size", Goal = 10000, Text = "Grow to Size 10K for the Crown!", Coins = 20000 },
 }
-Config.RepeatObjective = { Type = "Deliver", Goal = 10, Text = "Feed your monster 10 snacks", Coins = 150 }
+Config.RepeatObjectives = {
+	{ Type = "Deliver", Goal = 12, Text = "Feed your monster 12 snacks", Coins = 1500 },
+	{ Type = "Golden", Goal = 1, Text = "Steal another Golden Melon!", Coins = 2000 },
+	{ Type = "Combo", Goal = 8, Text = "Feed an 8-snack combo!", Coins = 1800 },
+}
+Config.RepeatObjective = Config.RepeatObjectives[1] -- kept for older callers
+
+-- Feeding: one FEED press throws your whole stack in a quick volley. Each snack after the first in
+-- the same volley is worth ComboStep more (capped), so carrying more past the Gardener pays off.
+Config.Feed = {
+	VolleyInterval = 0.22, -- seconds between snacks in one volley (server)
+	ComboStep = 0.1, -- +10% growth and coins per snack already thrown in this volley
+	ComboMax = 1.0, -- at most +100%
+}
+
+-- Your own Snack Bush on your plot: safe (no Gardener), slow, and it teaches the loop in seconds.
+Config.PlotBush = {
+	Local = Vector3.new(-12, 0, -16), -- plot space (+Z away from the hub), beside where you spawn, clear of decor
+	Kind = "Apple",
+	Yield = 3, -- snacks per shake (up to your free hands)
+	Regrow = 30,
+}
 
 -- The companion monster (a rigged R15 creature). Scale grows with Size, capped to fit the plot.
 Config.Companion = {
@@ -368,6 +398,7 @@ Config.Sounds = {
 	Whoosh = { Id = "123796710194563", Volume = 0.6, PitchVariance = 0 }, -- [Whoosh Swinging Sound]
 	Shake = { Id = "6644702473", Volume = 0.7, PitchVariance = 0.1 }, -- [Bush Rustle 1] shaking a snack plant
 	Caught = { Id = "3765689841", Volume = 0.8, PitchVariance = 0 }, -- [Cartoon Bonk] the Gardener catches you
+	Spotted = { Id = "", Volume = 0.6, PitchVariance = 0 }, -- the Gardener starts to see you (empty: skipped; pick one in Studio)
 }
 
 return Config

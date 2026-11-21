@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Rules = require(ReplicatedStorage.Shared.Rules)
 local UI = require(script.Parent.UI)
 
 local P = UI.P
@@ -18,6 +19,9 @@ local coinValue, incomeValue, sizeValue, coinIcon, sizeIcon
 local throwRoot, throwButton, throwFoodSet, throwLabel, throwHint, farLabel
 local shopButton, shopBadge
 local mileTitle, mileFill, mileCount
+local lookText, lookFill
+local comboRoot, comboText
+local isEmpty, isFar = true, false
 local toastFrame, toastText
 local shownCoins = 0
 local countToken = 0
@@ -29,7 +33,7 @@ local function buildStats()
 		Name = "Stats",
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(10, 10),
-		Size = UDim2.fromOffset(196, 124),
+		Size = UDim2.fromOffset(196, 136),
 	}, gui)
 	UI.responsive(root)
 	UI.new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, root)
@@ -52,15 +56,44 @@ local function buildStats()
 		Text = "+0 / sec",
 	}, coins)
 
-	local size = UI.card({ Name = "Size", Size = UDim2.fromOffset(196, 56), LayoutOrder = 2 }, root)
+	local size = UI.card({ Name = "Size", Size = UDim2.fromOffset(196, 68), LayoutOrder = 2 }, root)
 	sizeIcon = UI.monsterIcon(size, 40)
 	sizeIcon.Position = UDim2.fromOffset(9, 8)
 	sizeValue = UI.text({
-		Position = UDim2.fromOffset(60, 11),
-		Size = UDim2.new(1, -68, 0, 32),
+		Position = UDim2.fromOffset(60, 5),
+		Size = UDim2.new(1, -68, 0, 28),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "Size 1",
 	}, size)
+	-- v0.5: what the monster turns into next, so growing always has a visible target.
+	lookText = UI.text({
+		Position = UDim2.fromOffset(60, 33),
+		Size = UDim2.new(1, -68, 0, 16),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = P.Mint,
+		Text = "",
+	}, size)
+	local track = UI.new("Frame", {
+		Position = UDim2.fromOffset(60, 52),
+		Size = UDim2.new(1, -72, 0, 8),
+		BackgroundColor3 = P.UINavyLight,
+	}, size)
+	UI.corner(track, UDim.new(0.5, 0))
+	lookFill = UI.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = P.Mint }, track)
+	UI.corner(lookFill, UDim.new(0.5, 0))
+end
+
+-- "COMBO x5!" over the FEED button while a volley lands.
+local function buildCombo()
+	comboRoot = UI.new("Frame", {
+		Name = "Combo",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(68, -30),
+		Size = UDim2.fromOffset(170, 40),
+		Visible = false,
+	}, throwRoot)
+	comboText = UI.text({ Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = P.Sunny, StrokeThickness = 3 }, comboRoot)
 end
 
 local function buildMilestone()
@@ -68,7 +101,7 @@ local function buildMilestone()
 		Name = "Objective",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 10),
-		Size = UDim2.fromOffset(300, 76),
+		Size = UDim2.fromOffset(270, 76), -- 270 (was 300): clears the stats chips on small landscape phones
 	}, gui)
 	UI.responsive(root)
 	mileTitle = UI.text({
@@ -263,6 +296,7 @@ function Hud.build(callbacks)
 	buildMilestone()
 	buildShopButton()
 	buildThrow()
+	buildCombo()
 	buildToast()
 end
 
@@ -288,6 +322,39 @@ function Hud.setStats(coins: number, income: number, size: number)
 		sizeValue.Text = `Size {Format.short(size)}`
 		UI.pop(sizeIcon, 1.2)
 	end
+	local nextLook, prev = Rules.nextLook(size)
+	if nextLook then
+		lookText.Text = `Next: {nextLook.Name} at {Format.short(nextLook.Size)}`
+		local t = math.clamp((size - prev) / (nextLook.Size - prev), 0, 1)
+		TweenService:Create(lookFill, TweenInfo.new(0.25), { Size = UDim2.fromScale(math.max(t, 0.05), 1) }):Play()
+	else
+		lookText.Text = "Every look unlocked!"
+		lookFill.Size = UDim2.fromScale(1, 1)
+	end
+end
+
+local comboToken = 0
+function Hud.combo(n: number)
+	if n < 2 then
+		return
+	end
+	comboToken += 1
+	local my = comboToken
+	comboText.Text = `COMBO x{n}!`
+	comboText.TextColor3 = if n >= 8 then P.Bubblegum elseif n >= 5 then P.Tangerine else P.Sunny
+	comboRoot.Visible = true
+	UI.pop(comboRoot, 1.1 + math.min(n, 10) * 0.03)
+	task.delay(1.1, function()
+		if my == comboToken then
+			comboRoot.Visible = false
+		end
+	end)
+end
+
+-- One place decides the FEED button colour: dim when your hands are empty or you're too far.
+local function paintThrow()
+	local dim = isEmpty or isFar
+	throwButton.BackgroundColor3 = if dim then P.Coral:Lerp(P.UINavyLight, 0.58) else P.Coral
 end
 
 function Hud.setMonsterColor(color: Color3)
@@ -356,7 +423,8 @@ function Hud.setCarry(count: number, cap: number, topModel: string?)
 		throwFoodSet(topModel)
 	end
 	local empty = count == 0
-	throwButton.BackgroundColor3 = if empty then P.Coral:Lerp(P.UINavyLight, 0.6) else P.Coral
+	isEmpty = empty
+	paintThrow()
 	for _, d in throwButton:GetDescendants() do
 		if d:IsA("ViewportFrame") then
 			d.ImageTransparency = if empty then 0.65 else 0
@@ -374,7 +442,8 @@ end
 
 function Hud.setFar(far: boolean)
 	farLabel.Visible = far
-	throwButton.BackgroundColor3 = if far then P.Coral:Lerp(P.UINavyLight, 0.55) else P.Coral
+	isFar = far
+	paintThrow()
 end
 
 function Hud.pressThrow()
