@@ -53,6 +53,9 @@ def unit_tests():
     check("game source is not", not k("games/grow-a-monster/src/shared/Config.luau"))
     check("CLAUDE.md is not (instructions go through review)", not k("CLAUDE.md"))
     check("ownership map is not", not k("studio/ownership.json"))
+    check("dot-dot paths are never notes", not k("research/x/../../games/a.md"))
+    check("upper-case lookalike folders are not notes", not k("LEARNING/evil.md"))
+    check("code inside the vault's .obsidian plugins is not notes", not k("LihFolk Vault V2/.obsidian/plugins/x/main.js"))
 
     positives = {
         "GitHub token": fake("token = gh", "p_", "a1B2" * 9),

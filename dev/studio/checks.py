@@ -83,6 +83,8 @@ def area_of(path, own=None):
 
 
 def is_knowledge(path, own=None):
+    if any(part in ("..", ".", "") for part in path.replace("\\", "/").split("/")):
+        return False  # git never stores such paths; refuse them anyway rather than trust the glob
     k = (own or load_ownership())["knowledge_paths"]
     return matches(path, k["include"]) and not matches(path, k["exclude"])
 
