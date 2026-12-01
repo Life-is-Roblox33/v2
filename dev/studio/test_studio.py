@@ -91,6 +91,20 @@ def unit_tests():
     check("unlabelled + unassigned means ready", studio.status_of({"state": "open", "labels": [], "assignees": []}) == "ready")
 
 
+def remove_tree(path):
+    """Windows: git object files are read-only, so clear the flag before deleting."""
+    import stat
+
+    def on_error(func, p, _exc):
+        os.chmod(p, stat.S_IWRITE)
+        func(p)
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=on_error)
+    else:
+        shutil.rmtree(path, onerror=on_error)
+
+
 def git(cwd, *args, env=None, ok=True):
     e = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com", GIT_COMMITTER_NAME="t",
              GIT_COMMITTER_EMAIL="t@example.com", **(env or {}))
@@ -181,7 +195,10 @@ def hook_tests():
         r = git(repo, "push", "origin", ":main", ok=False)
         check("hook: deleting main refused", r.returncode != 0 and "delete" in r.stderr, r.stderr[-300:])
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        try:
+            remove_tree(tmp)
+        except OSError as e:
+            print(f"cleanup error: {e}")
         check("temp folder removed", not tmp.exists())
 
 

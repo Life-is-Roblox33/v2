@@ -373,9 +373,13 @@ if (-not $SkipTests -and $py -and (Test-Path (Join-Path $RepoPath "dev\studio\ch
         foreach ($t in $tests.Keys) {
             $args2 = $tests[$t]
             if ((Split-Path -Leaf $py) -eq "py.exe") { $args2 = @("-3") + $args2 }
-            $out = & $py @args2 2>&1 | Out-String
+            # ForEach-Object "$_": PowerShell 5.1 wraps native stderr lines as error records; keep plain text only.
+            $lines = @(& $py @args2 2>&1 | ForEach-Object { "$_" })
             $code = $LASTEXITCODE
-            $last = (($out.Trim() -split "`n") | Select-Object -Last 1).Trim()
+            $last = ""
+            if ($lines.Count -gt 0) { $last = $lines[-1].Trim() }
+            $failed = @($lines | Where-Object { $_ -match '^(FAIL|\[FAIL\])' } | Select-Object -First 3)
+            if ($failed.Count -gt 0) { $last = "$last; " + (($failed | ForEach-Object { $_.Trim() }) -join "; ") }
             if ($code -eq 0) { Add-Result "Test: $t" "OK" $last }
             elseif ($code -eq 2 -and $t -eq "lint gate") { Add-Result "Test: $t" "WARN" "not run: a lint tool is missing ($last)" "rokit install" }
             else { Add-Result "Test: $t" "FAIL" $last "Run it yourself: python $($tests[$t] -join ' ')" }
