@@ -1,0 +1,49 @@
+---
+title: Obsidian Sync
+tags: [studio, obsidian, git, sync]
+---
+
+# Obsidian Git sync: audit and strategy
+
+## Audit (2026-12-01)
+
+| Finding | Evidence |
+|---|---|
+| Obsidian opens the **repo root** as its vault (root `.obsidian/` is git-ignored, so its settings, including Obsidian Git's, live only on the owner's PC) | `.gitignore` line `/.obsidian/`; `LihFolk Vault V2/.obsidian/` is the published LihFolk look |
+| Obsidian Git auto-commits **everything** changed in the repo every 10 minutes and pushes to the checked-out branch (`main`) | CLAUDE.md (old rule); commits titled `vault backup: ...` by username34577 |
+| It has already pushed unfinished game code to `main` | `9a4f1c8 vault backup: 2026-11-19` changed 4 files in `games/grow-a-monster/src/` |
+| Its auto-pull merges others' pushes into whatever branch is checked out, mid-task | Obsidian Git pulls the current branch's upstream |
+| Phone: Obsidian mobile + Obsidian Git (isomorphic-git) syncs the same repo | Owner's setup; mobile Git doesn't support Git LFS or hooks |
+
+With two developers and task branches, the risks are: notes sync pushes half-finished code to `main`; it auto-commits on top of a task branch; and its pulls or commits collide with a running Claude session.
+
+## Strategy
+
+**Phase 1: guard hooks (in place once `setup/onboard.ps1` runs; no change to Obsidian itself).**
+`dev/git-hooks/pre-commit` refuses commits on `main` that touch anything outside the notes paths (`studio/ownership.json` → `knowledge_paths`: vault/research/learning markdown and images, handoffs, PROJECT_STATE, DECISIONS; never `_tools/`, scripts or Luau). `pre-push` refuses pushes to `main` containing non-notes files and all force pushes. Notes-only commits and pushes to `main` keep working, so desktop and phone sync are unchanged.
+What you'll see: if code is dirty in the clone Obsidian syncs while it's on `main`, the 10-minute backup fails with a `studio-guard` message instead of pushing the code. Move that code to a task branch (`python dev/studio/studio.py branch <issue>`).
+Hooks don't run on the phone (isomorphic-git), so the phone can still push anything; in practice the phone only edits notes. GitHub branch protection (D-004) is the server-side backstop.
+
+**Phase 2 (recommended, needs owner approval): give Obsidian its own clone.**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup\obsidian-sync-clone.ps1            # dry run: prints every step
+powershell -ExecutionPolicy Bypass -File setup\obsidian-sync-clone.ps1 -Apply     # does it
+```
+
+It clones the repo again next to your dev clone (`...\v2-notes`), keeps it on `main`, installs the guard hooks there, and copies your root `.obsidian` folder (themes, plugins, Obsidian Git settings) into it. Then in Obsidian: **Open folder as vault → v2-notes**. Nothing is deleted or moved; the old vault stays in Obsidian's vault list until you remove it.
+Result: Obsidian commits and pulls only in `v2-notes` (always `main`, notes only); Claude and you develop in the dev clone on task branches; they meet through GitHub. Notes edited in the dev clone are committed on the task branch like any other change.
+Phone: unchanged (it syncs `main`).
+Impact: Obsidian now shows the `v2-notes` copy; game code there is read-only in practice (the hooks refuse code commits on `main`). Disk: one more ~65 MB clone.
+
+**Phase 3 (if branch protection blocks direct pushes for non-admins):** djacheta's notes sync pushes to `vault-sync/djacheta`; CI ("Studio checks → notes-only") verifies a `vault-sync/*` PR touches only notes paths, and either developer merges it.
+
+## What not to do
+
+- Don't silently turn Obsidian Git off or change its interval: the phone and the owner rely on it.
+- Don't point two Obsidian vaults at one clone, and don't run Obsidian Git in the clone a Claude session is editing.
+- Never let auto-sync resolve merge conflicts in code; the hooks stop it reaching `main`, and conflicts in notes are fixed by hand.
+
+## Recommended Obsidian Git settings (sync clone)
+
+Auto commit-and-sync interval 10 min (unchanged) · Pull on startup: on · Push on commit-and-sync: on · Commit message `vault backup: {{date}}` (unchanged) · "Disable push" off. All of these can stay as they are today; only the folder changes.

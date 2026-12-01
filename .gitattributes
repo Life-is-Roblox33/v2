@@ -4,3 +4,12 @@
 *.webp binary
 *.glb binary
 *.fbx binary
+*.blend binary
+*.rbxm binary
+# Windows batch files need CRLF to run reliably in cmd.exe
+*.bat text eol=crlf
+*.cmd text eol=crlf
+# Append-only shared logs: when both developers add entries, keep both sides' lines instead of a conflict
+learning/Lessons[[:space:]]Log.md merge=union
+studio/DECISIONS.md merge=union
+research/Roblox[[:space:]]Game[[:space:]]Research/Reference[[:space:]]Log.md merge=union

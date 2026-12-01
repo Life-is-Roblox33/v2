@@ -1,0 +1,41 @@
+name: Bug
+description: Something broken in a game, a tool or the workflow.
+title: "[bug] "
+labels: ["type:bug", "status:ready"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Summary
+      description: What happens, and what should happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Game, place, mode (solo / multi-client), exact steps. Link the test report if one caught it.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files and systems
+      description: Suspected modules or paths. Add the matching area:* label.
+  - type: textarea
+    id: deps
+    attributes:
+      label: Dependencies
+      value: "None"
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] The repro no longer happens
+        - [ ] A test (Lune, rbxtest or lint rule) now catches it
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: ["P2 normal", "P0 drop everything", "P1 next up", "P3 someday"]

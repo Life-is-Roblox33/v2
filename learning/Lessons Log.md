@@ -10,6 +10,7 @@ Newest first. Format and rules: [[Learning Workflow]]. Recurring ones: [[Recurri
 Entry template:
 ```
 ### YYYY-MM-DD: short title
+- Author: <github login> (+ Claude)
 - Context: what I was doing
 - What happened:
 - Root cause:
@@ -18,6 +19,26 @@ Entry template:
 - Label: Verified | Partially Verified | Unverified
 - Promoted to: (SYMPTOMS line, rule, lint, skill, or "not yet")
 ```
+
+### 2026-12-01: generated files rewritten with only a new date (research hook, consistency report)
+- Author: username34577 (+ Claude)
+- Context: auditing hooks before adding a second developer.
+- What happened: the SessionStart research hook rewrote 5 game notes and research-index.json on the first session of a new day with nothing new; `consistency.py --strict` rewrote its report with only the date.
+- Root cause: generated text embeds today's date and is written whenever the text differs.
+- Fix / rule: research_index.py now compares ignoring the date stamp (`same_ignoring_date`) and has `RESEARCH_HOOK=readonly|off`. consistency.py not changed yet: restore its report when only the date changed.
+- Evidence: before: 6 files modified on a repo copy after `--hook session`; after: 0. `test_research_index.py` 38/38 (new checks "rerun on a later day leaves date-only output alone", "readonly session hook writes nothing").
+- Label: Verified
+- Promoted to: Recurring Mistakes row "Committing files a check rewrote" (count 3); enforced for the research hook by its self-test in CI (studio-checks.yml)
+
+### 2026-12-01: `git status --porcelain` output must not be stripped
+- Author: username34577 (+ Claude)
+- Context: studio.py listing changed files.
+- What happened: the first changed file came out as `claude/settings.json` instead of `.claude/settings.json`.
+- Root cause: `.strip()` on the whole output removed the leading space of the first ` M path` line, so slicing `[3:]` cut the path.
+- Fix / rule: never strip porcelain output; parse lines with `porcelain_path()`.
+- Evidence: `python dev/studio/test_studio.py` check "porcelain path keeps its first letter".
+- Label: Verified
+- Promoted to: test_studio.py (enforced in CI)
 
 ### 2026-11-21: client state set on ChildAdded misses children that replicate later
 - Context: Grow a Monster v0.5, per-player plant prompts (Plants.luau), 2-player rbxtest.

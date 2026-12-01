@@ -1,0 +1,36 @@
+#!/bin/sh
+# Studio guard, pre-commit. On main/master only notes (studio/ownership.json "knowledge_paths") may be
+# committed: source changes belong on a task branch. Every commit is scanned for secrets.
+# This keeps an automatic notes sync (Obsidian Git) from carrying unfinished game code into main.
+. "$(git rev-parse --show-toplevel)/dev/git-hooks/_lib.sh"
+[ "${STUDIO_GUARD:-on}" = "off" ] && { say "STUDIO_GUARD=off: checks skipped (owner-approved emergencies only)"; exit 0; }
+branch=$(git symbolic-ref --short -q HEAD || echo "(detached)")
+PY=$(find_python) || {
+	if echo "$branch" | grep -Eq "$PROTECTED_RE"; then
+		say "no Python found, so notes-only commits on $branch can't be verified. Commit on a task branch instead."
+		exit 1
+	fi
+	say "no Python found: secret scan skipped (install Python 3.10+)"
+	exit 0
+}
+if echo "$branch" | grep -Eq "$PROTECTED_RE"; then
+	if ! out=$("$PY" "$ROOT/dev/studio/checks.py" knowledge-only --staged 2>&1); then
+		say "commits on '$branch' may only touch notes. Staged source/config files:"
+		printf '%s\n' "$out" | grep -v '^\[' | sed 's/^knowledge-only: /  /' | head -20 >&2
+		say "move this work to a task branch:  python dev/studio/studio.py branch <issue-number>"
+		say "(if Obsidian Git hit this: it is syncing a clone that has unfinished code; see studio/OBSIDIAN_SYNC.md)"
+		exit 1
+	fi
+fi
+if ! out=$("$PY" "$ROOT/dev/studio/checks.py" large --staged 2>&1); then
+	say "file type or size that doesn't belong in git:"
+	printf '%s\n' "$out" | grep -v '^\[' | sed 's/^large: /  /' | head -20 >&2
+	exit 1
+fi
+if ! out=$("$PY" "$ROOT/dev/studio/checks.py" secrets --staged 2>&1); then
+	say "possible secret in the staged changes:"
+	printf '%s\n' "$out" | grep -v '^\[' | head -20 >&2
+	say "remove it (and rotate it if it was real). False positive: add 'secret-scan: allow' to that line."
+	exit 1
+fi
+exit 0
