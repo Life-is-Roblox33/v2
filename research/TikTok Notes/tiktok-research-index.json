@@ -1382,5 +1382,112 @@
    "checked": "",
    "outcome": "noted"
   }
+ ],
+ "screenshots": [
+  {
+   "sha256": "20464c84eeb8d3f8464995cbdb6128ef7eeb8c48313e5726b6017c450f0e02d3",
+   "dhash": "e9d4c4f896785cca",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "64930ebbe41a2d7e04acb4ab3c5774ddac02546ebf6d07960f6eb38c0b7c4a9f",
+   "dhash": "3f3f57495933b31b",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "6bbaf258447775867d6be0b892e64d76f05f9ca056c914a20f3bdd4c5aa14265",
+   "dhash": "88466449cbc99a26",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "419dedbb939a6979ee0ba1e4273f0c8a52d0c91b71b79d42e110a19cf93dbef9",
+   "dhash": "ccd2389cbc0cbcd6",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "23c244ff2bb5861e7f65a7445679208b8984406107eac63c76abda3eb218222a",
+   "dhash": "10e869591a625aa6",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "99759a2029f8ae1a92145048da5c371273885abb87eaf80f81a597363324ab5a",
+   "dhash": "126d456565456526",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "5915f0582e4758cba31b8bed4918269c1e8d22cf885854ab67fe26805231a59e",
+   "dhash": "cca1828a41415616",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "30b3d12d53f4df9b6e324e77e69aa3c564aeb43d9742e6ef0b87597f5a36cea9",
+   "dhash": "41929696968e9618",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "1abd0cb262836107dbe912ae247bdceec3c5fbe3672e9413f5c823ef4b4bbc5d",
+   "dhash": "1b13932d35372f27",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "62543039427e1aa513b2507142b5983cacc176a9b8f00184bd84d51fe32a98f3",
+   "dhash": "11ea1599094e4926",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "685fa2abd9280c73e7dcbc7ec1f4668da9a62074b63bc5e0370a467f2b26b16d",
+   "dhash": "0068bb2a2a8ada27",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "649b0115d752ff505f512c1be6953c4e3134a106ff7bb4a0b4fa2c750954bdfe",
+   "dhash": "640b1b252f333cc6",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "623f71eb1c5a787a6126552fefffcd221a552df8c18b28f3811695d31d7ab286",
+   "dhash": "072545c497959e19",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "4db485896255a8d568b17bb7022852bdc13c1c76e480e5354349b5d0dda48ad8",
+   "dhash": "1203a1354fe1010e",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  },
+  {
+   "sha256": "db2f888969ddf887debbf2748b1677c16b1e02cb741c3b09a6df148cb3042a01",
+   "dhash": "000c11ee6649e8f7",
+   "notes": [
+    "screenshots-2026-12-01"
+   ]
+  }
  ]
 }

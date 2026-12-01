@@ -23,6 +23,9 @@ Every TikTok video already researched for this vault, generated from the notes b
 | @palm_dev | **Incomplete**: profile blocked; only favourited videos | [[creator-palm-dev]] |
 | Favorites (@blank_387) | 80 newest favourites as of 2026-11-20 | [[favorites-2026-11-20]] |
 
+## Screenshots without a URL
+15 screenshot fingerprints are cited in notes (images stay in the local media intake, never in this repo). Check a file with `--has <image>`. Batches: [[screenshots-2026-12-01]].
+
 ## Videos (115)
 | Creator | Video | Researched | Checked | Outcome | Notes |
 |---|---|---|---|---|---|
