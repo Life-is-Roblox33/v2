@@ -1,0 +1,108 @@
+name: Studio checks
+
+# Collaboration guardrails for both developers: shared docs, ownership map, skill registry, tool pins,
+# secrets, notes-only sync branches, the research hook, Lune offline tests and the Windows onboarding script.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Shared docs, skill registry, ownership, tool pins, personal paths, file sizes
+        run: python dev/studio/checks.py all
+      - name: Studio tool and git guard tests
+        run: python dev/studio/test_studio.py
+      - name: Simultaneous task claims (race test against a fake GitHub)
+        run: python dev/studio/test_claim_race.py
+      - name: Two developers on one origin (overwrites, force pushes, Obsidian-style auto-commit)
+        run: python dev/studio/test_collab.py
+      - name: Session hooks and checks leave tracked files alone (read-only)
+        run: python dev/studio/test_readonly.py
+      - name: Research hook self-test (no date churn, read-only mode)
+        run: python "research/Roblox Game Research/_tools/test_research_index.py"
+      - name: Secret scan (whole tree)
+        run: python dev/studio/checks.py secrets --all
+      - name: Secret scan and file sizes (this pull request's changes)
+        if: github.event_name == 'pull_request'
+        run: |
+          python dev/studio/checks.py secrets --range "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+          python dev/studio/checks.py large --range "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+          python dev/studio/checks.py plugin-version --range "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+      - name: Notes-only rule for automatic sync branches (vault-sync/*)
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'vault-sync/')
+        run: python dev/studio/checks.py knowledge-only --range "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+
+  lune:
+    # Offline game tests (no Studio): every games/*/tests/run.luau with the Lune version pinned in rokit.toml.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lune (verified against GitHub's SHA-256 digest)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(sed -n 's/^lune = "lune-org\/lune@\(.*\)"/\1/p' rokit.toml)
+          python3 dev/studio/fetch_release.py lune-org/lune "v$ver" "*linux-x86_64.zip" "$HOME/lune" --unzip
+          chmod +x "$HOME/lune/lune"
+          echo "$HOME/lune" >> "$GITHUB_PATH"
+      - name: Lune offline tests
+        run: |
+          lune --version
+          status=0
+          found=0
+          for t in games/*/tests/run.luau; do
+            [ -e "$t" ] || continue
+            found=1
+            echo "::group::$t"
+            lune run "$t" || { echo "::error file=$t::Lune tests failed"; status=1; }
+            echo "::endgroup::"
+          done
+          [ "$found" = 1 ] || echo "no games/*/tests/run.luau found"
+          exit $status
+
+  windows-onboarding:
+    # Proves setup/*.ps1 parse in Windows PowerShell 5.1 and that onboard.ps1 runs end to end in read-only mode
+    # on a clean Windows machine. It is expected to report MISSING items there (no Studio, Rokit or Claude Code);
+    # the job fails only on a crash, a parse error, a FAIL result or a missing report.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse every PowerShell script (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $bad = 0
+          Get-ChildItem -Recurse -Include *.ps1 -Path setup, games, hooks | ForEach-Object {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors)
+            if ($errors) { $bad++; Write-Host "::error file=$($_.FullName)::$($errors[0].Message)" } else { Write-Host "parsed $($_.Name)" }
+          }
+          exit $bad
+      - name: onboard.ps1 -CheckOnly (read-only dry run)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File setup\onboard.ps1 -CheckOnly -NonInteractive -SkipStudio
+          Write-Host "onboard.ps1 exit code: $LASTEXITCODE (1 = items missing on this runner, expected)"
+          if ($LASTEXITCODE -gt 1) { exit 1 }
+          $r = Get-Content -Raw .studio-local\onboarding-report.json | ConvertFrom-Json
+          $fails = @($r.results | Where-Object { $_.Status -eq "FAIL" })
+          $fails | ForEach-Object { Write-Host "::error::$($_.Item): $($_.Detail)" }
+          if ($fails.Count -gt 0) { exit 1 }
+          if (git status --porcelain) { git status --porcelain; Write-Host "::error::-CheckOnly changed tracked files"; exit 1 }
+          Write-Host "Report OK: $($r.summary)"
+      - name: Other setup scripts' dry runs change nothing
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File setup\obsidian-sync-clone.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (git status --porcelain) { git status --porcelain; exit 1 }

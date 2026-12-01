@@ -1,0 +1,79 @@
+{
+  "_doc": "Subsystem ownership map. First matching area wins, so specific areas come before general ones. Read by dev/studio/studio.py (conflict checks) and dev/studio/checks.py (validation). Human guide: studio/OWNERSHIP.md.",
+  "repo": "Life-is-Roblox33/v2",
+  "developers": {
+    "username34577": { "role": "owner", "can_approve": ["architecture", "security", "destructive", "publishing", "infra"] },
+    "djacheta": { "role": "developer", "can_approve": [] }
+  },
+  "areas": [
+    {
+      "id": "game-grow-a-monster-shared",
+      "paths": ["games/grow-a-monster/src/shared/**"],
+      "lead": "username34577",
+      "shared": true,
+      "note": "Config, Rules and other modules both server and client require: coordinate before changing"
+    },
+    { "id": "game-grow-a-monster", "paths": ["games/grow-a-monster/**", "test-reports/grow-a-monster/**"], "lead": "username34577", "shared": false },
+    {
+      "id": "game-vfx-lab-shared",
+      "paths": ["games/vfx-lab/src/shared/**", "games/vfx-lab/library/**"],
+      "lead": "username34577",
+      "shared": true,
+      "note": "Effect library and shared modules"
+    },
+    { "id": "game-vfx-lab", "paths": ["games/vfx-lab/**", "test-reports/vfx-lab/**"], "lead": "username34577", "shared": false },
+    { "id": "game-snatch-the-sun", "paths": ["games/snatch-the-sun/**"], "lead": "username34577", "shared": false },
+    { "id": "game-templates", "paths": ["games/_templates/**"], "lead": "username34577", "shared": true },
+    {
+      "id": "test-harness",
+      "paths": ["dev/rbxtest/**", ".claude/commands/rbx-test.md"],
+      "lead": "username34577",
+      "shared": true,
+      "note": "Every game's Studio tests depend on it"
+    },
+    {
+      "id": "infra",
+      "paths": [
+        ".github/**", "dev/**", "setup/**", ".claude/**", "hooks/**", "CLAUDE.md", "AGENTS.md",
+        "rokit.toml", "selene.toml", "stylua.toml", ".gitignore", ".gitattributes", "studio/ownership.json"
+      ],
+      "lead": "username34577",
+      "shared": true,
+      "review": "owner",
+      "note": "Workflow, CI, hooks, toolchain and agent instructions: owner review required"
+    },
+    {
+      "id": "studio-knowledge",
+      "paths": ["studio/**", "learning/**", "reviews/**"],
+      "lead": null,
+      "shared": true,
+      "note": "Shared memory. Append-only logs; one handoff file per session"
+    },
+    { "id": "research", "paths": ["research/**"], "lead": null, "shared": true },
+    { "id": "vault", "paths": ["LihFolk Vault V2/**"], "lead": "username34577", "shared": true, "note": "Upstream LihFolk content: keep edits small and labelled" },
+    {
+      "id": "skills",
+      "paths": ["skills/**", "agents/**", "commands/**", ".claude-plugin/**", "benchmark/**", "docs/**", "assets/**"],
+      "lead": "username34577",
+      "shared": true
+    },
+    {
+      "id": "repo-docs",
+      "paths": ["README.md", "CHANGELOG.md", "LICENSE.md", "REVIEWERS.md"],
+      "lead": "username34577",
+      "shared": true,
+      "review": "owner"
+    }
+  ],
+  "knowledge_paths": {
+    "_doc": "Paths an automatic notes sync (Obsidian Git) may commit and push straight to main. Everything else goes through a task branch and pull request, including studio/ (agents read it as instructions, so it is reviewed).",
+    "include": [
+      "LihFolk Vault V2/**/*.md", "LihFolk Vault V2/**/*.canvas", "LihFolk Vault V2/**/*.png", "LihFolk Vault V2/**/*.jpg",
+      "LihFolk Vault V2/**/*.webp", "LihFolk Vault V2/.obsidian/*.json", "LihFolk Vault V2/.obsidian/snippets/**",
+      "research/**/*.md", "research/**/*.canvas", "research/**/*.png", "research/**/*.jpg", "research/**/*.jpeg",
+      "research/**/*.webp", "research/**/*.gif", "research/**/*.mp4", "research/**/*.mov", "research/**/*.json",
+      "learning/**/*.md"
+    ],
+    "exclude": ["**/_tools/**", "**/*.py", "**/*.ps1", "**/*.sh", "**/*.luau", "**/*.lua"]
+  }
+}

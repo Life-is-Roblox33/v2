@@ -1,0 +1,57 @@
+#!/bin/sh
+# Studio guard, pre-push. Refuses: force pushes (any branch), deleting main, source changes pushed straight
+# to main (main only receives code through reviewed pull requests), and pushes that add secrets.
+# Notes-only pushes to main stay allowed so the existing Obsidian Git sync and phone access keep working.
+. "$(git rev-parse --show-toplevel)/dev/git-hooks/_lib.sh"
+[ "${STUDIO_GUARD:-on}" = "off" ] && { say "STUDIO_GUARD=off: checks skipped (owner-approved emergencies only)"; exit 0; }
+PY=$(find_python) || PY=""
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+	[ -z "$local_ref" ] && continue
+	branch=${remote_ref#refs/heads/}
+	if [ "$local_sha" = "$ZERO" ]; then
+		if echo "$branch" | grep -Eq "$PROTECTED_RE"; then say "refusing to delete '$branch'"; status=1; fi
+		continue
+	fi
+	if [ "$remote_sha" != "$ZERO" ]; then
+		if ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+			say "'$branch' on the remote has commits you don't have. Run: git fetch origin, then merge or rebase your branch on it. Nothing pushed."
+			status=1
+			continue
+		fi
+		if ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+			say "refusing a non-fast-forward (force) push to '$branch': it would discard commits on the remote."
+			say "fetch and merge instead:  git fetch origin && git merge origin/$branch"
+			status=1
+			continue
+		fi
+		range="$remote_sha..$local_sha"
+	else
+		base=$(git merge-base origin/main "$local_sha" 2>/dev/null || true)
+		range="${base:+$base..}$local_sha"
+		[ -z "$base" ] && range=""
+	fi
+	if echo "$branch" | grep -Eq "$PROTECTED_RE"; then
+		if [ -z "$PY" ] || [ -z "$range" ]; then
+			say "can't verify that this push to '$branch' is notes-only (no Python or no shared history). Use a task branch and a pull request."
+			status=1
+			continue
+		fi
+		if ! out=$("$PY" "$ROOT/dev/studio/checks.py" knowledge-only --range "$range" 2>&1); then
+			say "main only takes source changes through reviewed pull requests. Non-notes files in this push:"
+			printf '%s\n' "$out" | grep -v '^\[' | sed 's/^knowledge-only: /  /' | head -20 >&2
+			say "push a task branch instead:  python dev/studio/studio.py branch <issue-number>"
+			status=1
+			continue
+		fi
+	fi
+	if [ -n "$PY" ] && [ -n "$range" ]; then
+		if ! out=$("$PY" "$ROOT/dev/studio/checks.py" secrets --range "$range" 2>&1); then
+			say "possible secret in commits pushed to '$branch':"
+			printf '%s\n' "$out" | grep -v '^\[' | head -20 >&2
+			say "remove it from the commits before pushing (and rotate it if it was real)."
+			status=1
+		fi
+	fi
+done
+exit $status

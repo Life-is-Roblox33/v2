@@ -10,6 +10,7 @@ Newest first. Format and rules: [[Learning Workflow]]. Recurring ones: [[Recurri
 Entry template:
 ```
 ### YYYY-MM-DD: short title
+- Author: <github login> (+ Claude)
 - Context: what I was doing
 - What happened:
 - Root cause:
@@ -18,6 +19,65 @@ Entry template:
 - Label: Verified | Partially Verified | Unverified
 - Promoted to: (SYMPTOMS line, rule, lint, skill, or "not yet")
 ```
+
+### 2026-12-01: a rename hides the deleted path from `git diff --name-only`
+- Author: username34577 (+ Claude)
+- Context: adversarial test of the main-branch guard (notes-only commits).
+- What happened: `git mv games/x/Main.luau learning/Main.md` on main was accepted as a notes-only commit, deleting game code.
+- Root cause: rename detection reports only the new path.
+- Fix / rule: path policies diff with `--no-renames`.
+- Evidence: reproduced in a temp repo (commit exit 0); after the fix `test_studio.py` check "moving game code into a notes folder on main refused" passes (54/54).
+- Label: Verified
+- Promoted to: test_studio.py (CI)
+
+### 2026-12-01: "check, then assign" task claims race
+- Author: username34577 (+ Claude)
+- Context: adversarial review of `studio.py claim` before merging the collaboration PR.
+- What happened: with both claimants past their checks before either wrote, 40/40 runs ended with two assignees (GitHub allows several).
+- Root cause: read-then-write with no ordering point.
+- Fix / rule: claim by posting a marked comment and reading the comment stream back; the earliest live marker from a studio developer wins; the loser deletes its marker and stops.
+- Evidence: `python dev/studio/test_claim_race.py` 8/8 (40/40 races, one holder); the old code against the same fake: 40/40 double holders.
+- Label: Verified (fake GitHub; real GitHub untested because Issues are disabled)
+- Promoted to: test in CI (studio-checks.yml)
+
+### 2026-12-01: plugin skill changes don't reach the other developer without a version bump
+- Author: username34577 (+ Claude)
+- Context: checking that both developers load the same skills.
+- What happened: after editing a skill in the marketplace folder, `claude plugin update lihfolk@lihfolk` said "already at the latest version (2.5.0)" and the cache kept the old file; after bumping to 2.5.1 the new file arrived.
+- Root cause: Claude Code caches installed plugins per version.
+- Fix / rule: any change under skills/, agents/, commands/, hooks/ bumps `.claude-plugin/plugin.json`; after pulling, run `claude plugin marketplace update lihfolk` + `claude plugin update lihfolk@lihfolk` and restart.
+- Evidence: isolated CLAUDE_CONFIG_DIR test; cache folders 2.5.0 (old name) and 2.5.1 (probe name).
+- Label: Verified
+- Promoted to: `checks.py plugin-version` in CI on PRs; `studio.py start` warns when the installed version is behind
+
+### 2026-12-01: copying a third-party skill folder can drop its licence file
+- Author: username34577 (+ Claude)
+- Context: onboarding installs the external roblox-vfx skill.
+- What happened: its LICENSE.txt is at the source repo root, outside `skills/roblox-vfx`, so copying the folder alone loses it; the licence requires keeping it with copies.
+- Fix / rule: onboarding copies `license_files` from `studio/external-skills.json` and pins the source commit.
+- Evidence: listing of github.com/1nird/roblox-vfx-v2 at b2a2a1d; CI job "Onboarding install (Windows)" checks LICENSE.txt is present.
+- Label: Partially Verified (layout verified; the Windows install job result is recorded in the PR)
+- Promoted to: onboarding-install.yml check
+
+### 2026-12-01: generated files rewritten with only a new date (research hook, consistency report)
+- Author: username34577 (+ Claude)
+- Context: auditing hooks before adding a second developer.
+- What happened: the SessionStart research hook rewrote 5 game notes and research-index.json on the first session of a new day with nothing new; `consistency.py --strict` rewrote its report with only the date.
+- Root cause: generated text embeds today's date and is written whenever the text differs.
+- Fix / rule: research_index.py now compares ignoring the date stamp (`same_ignoring_date`) and has `RESEARCH_HOOK=readonly|off`. consistency.py not changed yet: restore its report when only the date changed.
+- Evidence: before: 6 files modified on a repo copy after `--hook session`; after: 0. `test_research_index.py` 38/38 (new checks "rerun on a later day leaves date-only output alone", "readonly session hook writes nothing").
+- Label: Verified
+- Promoted to: Recurring Mistakes row "Committing files a check rewrote" (count 3); enforced for the research hook by its self-test in CI (studio-checks.yml)
+
+### 2026-12-01: `git status --porcelain` output must not be stripped
+- Author: username34577 (+ Claude)
+- Context: studio.py listing changed files.
+- What happened: the first changed file came out as `claude/settings.json` instead of `.claude/settings.json`.
+- Root cause: `.strip()` on the whole output removed the leading space of the first ` M path` line, so slicing `[3:]` cut the path.
+- Fix / rule: never strip porcelain output; parse lines with `porcelain_path()`.
+- Evidence: `python dev/studio/test_studio.py` check "porcelain path keeps its first letter".
+- Label: Verified
+- Promoted to: test_studio.py (enforced in CI)
 
 ### 2026-11-21: client state set on ChildAdded misses children that replicate later
 - Context: Grow a Monster v0.5, per-player plant prompts (Plants.luau), 2-player rbxtest.

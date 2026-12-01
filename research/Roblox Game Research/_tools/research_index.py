@@ -7,6 +7,7 @@
     python "research/Roblox Game Research/_tools/research_index.py" --check        # exit 1 if inbox or index needs work
     python "research/Roblox Game Research/_tools/research_index.py" --hook session # Claude Code SessionStart hook
     python "research/Roblox Game Research/_tools/research_index.py" --hook prompt  # Claude Code UserPromptSubmit hook
+    RESEARCH_HOOK=readonly|off  (environment) makes the session hook report only / do nothing (audits, unrelated work)
 
 What it does (nothing is ever deleted or overwritten):
   1. Files every media file in _inbox/ into Media/<Game>/ as "<date> <original name>".
@@ -97,6 +98,15 @@ def frontmatter(text):
                 v = v.strip("\"'")
             out[k.strip()] = v
     return out
+
+
+DATE_STAMP = re.compile(r"(Rewritten by `_tools/research_index.py` on |\"generated\": \")\d{4}-\d{2}-\d{2}")
+
+
+def same_ignoring_date(a, b):
+    """Generated text that differs only in its run date is unchanged: rewriting it would dirty every
+    developer's working tree once a day and cause pointless merge conflicts."""
+    return DATE_STAMP.sub(r"\1DATE", a) == DATE_STAMP.sub(r"\1DATE", b)
 
 
 def unique_path(path):
@@ -399,7 +409,7 @@ def write_auto(info, block):
         new = re.sub(re.escape(AUTO_START) + r".*?" + re.escape(AUTO_END), lambda _: block, text, flags=re.S)
     else:
         new = text.rstrip() + "\n\n" + block + "\n"
-    if new != text:
+    if not same_ignoring_date(new, text):
         info["file"].write_text(new, encoding="utf-8")
         return True
     return False
@@ -526,10 +536,10 @@ def write_index(data):
         L.append("| - | - | - | - |")
     L.append("")
     text = "\n".join(L)
-    if not INDEX_MD.exists() or INDEX_MD.read_text(encoding="utf-8") != text:
+    if not INDEX_MD.exists() or not same_ignoring_date(INDEX_MD.read_text(encoding="utf-8"), text):
         INDEX_MD.write_text(text, encoding="utf-8")
     js = json.dumps(data, indent=1) + "\n"
-    if not INDEX_JSON.exists() or INDEX_JSON.read_text(encoding="utf-8") != js:
+    if not INDEX_JSON.exists() or not same_ignoring_date(INDEX_JSON.read_text(encoding="utf-8"), js):
         INDEX_JSON.write_text(js, encoding="utf-8")
 
 
@@ -544,7 +554,39 @@ def context_json(event, text):
     return json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}})
 
 
+def hook_mode():
+    """RESEARCH_HOOK=on (default: file the inbox, rebuild the index), readonly (report only, write nothing;
+    use for audits and unrelated work) or off."""
+    mode = os.environ.get("RESEARCH_HOOK", "on").strip().lower()
+    return mode if mode in ("on", "readonly", "off") else "on"
+
+
+def hook_session_readonly():
+    pending = [rel(p) for p in INBOX.rglob("*") if p.is_file() and p.name.lower() != "readme.md"
+               and "_duplicates" not in p.parts] if INBOX.exists() else []
+    need = []
+    if INDEX_JSON.exists():
+        try:
+            need = json.loads(INDEX_JSON.read_text(encoding="utf-8")).get("needs_analysis", [])
+        except ValueError:
+            pass
+    msg = []
+    if pending:
+        msg.append(f"{len(pending)} file(s) wait in _inbox/ (read-only mode: not filed; run the script without "
+                   "RESEARCH_HOOK=readonly to file them).")
+    if need:
+        msg.append(f"{len(need)} reference file(s) need analysis (see Research Index.md).")
+    if msg:
+        print(context_json("SessionStart", "Roblox Game Research: " + " ".join(msg)))
+
+
 def hook_session():
+    mode = hook_mode()
+    if mode == "off":
+        return
+    if mode == "readonly":
+        hook_session_readonly()
+        return
     data, report = build()
     msg = []
     if report["filed"]:
@@ -566,6 +608,8 @@ def hook_session():
 
 
 def hook_prompt():
+    if hook_mode() == "off":
+        return
     try:
         event = json.load(sys.stdin)
     except Exception:

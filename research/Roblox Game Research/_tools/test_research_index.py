@@ -6,6 +6,7 @@ there, checks every behaviour, and always deletes the temp folder (even when a c
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -25,9 +26,15 @@ def check(name, ok, detail=""):
     print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail and not ok else ""))
 
 
-def run(sec, *args, stdin=None):
+def run(sec, *args, stdin=None, env=None):
+    full_env = dict(os.environ, **(env or {}))
+    full_env.pop("RESEARCH_HOOK", None) if not env or "RESEARCH_HOOK" not in env else None
     return subprocess.run([sys.executable, str(sec / "_tools" / "research_index.py"), *args],
-                          input=stdin, capture_output=True, text=True, timeout=300)
+                          input=stdin, capture_output=True, text=True, timeout=300, env=full_env)
+
+
+def snapshot(root):
+    return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
 def main():
@@ -154,6 +161,33 @@ def main():
         check("session hook files new media and reports it", ok and r.returncode == 0, r.stdout[:300])
         r = run(sec, "--check")
         check("--check exits 1 while work is waiting", r.returncode == 1)
+
+        # a new day with nothing new must not rewrite generated files (date-only churn)
+        for f in [games / "Grow a Garden.md", sec / "research-index.json"]:
+            t = f.read_text(encoding="utf-8")
+            t = re.sub(r"(on |\"generated\": \")\d{4}-\d{2}-\d{2}", r"\g<1>2000-01-01", t)
+            f.write_text(t, encoding="utf-8")
+        before = snapshot(sec)
+        run(sec)  # same options as the previous run (--check): only the date differs
+        changed = [str(k.relative_to(sec)) for k, v in snapshot(sec).items() if before.get(k) != v]
+        check("rerun on a later day leaves date-only output alone", not changed, str(changed))
+
+        # read-only and off modes write nothing, even with work waiting in the inbox
+        (inbox / "Fish It - lure.png").write_bytes(PNG + b"8")
+        before = snapshot(tmp)
+        r = run(sec, "--hook", "session", env={"RESEARCH_HOOK": "readonly"})
+        check("readonly session hook writes nothing", snapshot(tmp) == before and r.returncode == 0)
+        ok = False
+        try:
+            ok = "read-only mode" in json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+        except Exception:
+            pass
+        check("readonly session hook still reports the inbox", ok, r.stdout[:300])
+        r = run(sec, "--hook", "session", env={"RESEARCH_HOOK": "off"})
+        check("off session hook writes nothing and prints nothing", snapshot(tmp) == before and r.stdout.strip() == "")
+        r = run(sec, "--hook", "prompt", stdin=json.dumps({"prompt": "Add a seed shop restock timer to my Roblox game"}),
+                env={"RESEARCH_HOOK": "off"})
+        check("off prompt hook prints nothing", r.stdout.strip() == "")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         check("temp folder removed", not tmp.exists())

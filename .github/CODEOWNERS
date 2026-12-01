@@ -1,0 +1,14 @@
+# Review routing. Takes effect for merges once "Require review from Code Owners" is on in branch protection
+# (see studio/WORKFLOW.md, setup/github-protect-main.ps1). Areas and leads: studio/ownership.json.
+# Workflow, CI, toolchain, hooks and agent instructions: owner review.
+/.github/            @username34577
+/dev/                @username34577
+/setup/              @username34577
+/.claude/            @username34577
+/hooks/              @username34577
+/CLAUDE.md           @username34577
+/AGENTS.md           @username34577
+/rokit.toml          @username34577
+/selene.toml         @username34577
+/stylua.toml         @username34577
+/studio/ownership.json @username34577

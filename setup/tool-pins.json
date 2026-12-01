@@ -1,0 +1,18 @@
+{
+  "_doc": "Versions and official sources used by setup/onboard.ps1. Luau-toolchain CLIs are pinned in rokit.toml; CI (dev/studio/checks.py pins) keeps these in agreement. Downloads from GitHub releases are verified against the SHA-256 digest GitHub publishes for the asset; winget verifies its own manifests' hashes.",
+  "repo": "Life-is-Roblox33/v2",
+  "old_repo_names": ["username34577/v2"],
+  "rokit": { "github": "rojo-rbx/rokit", "version": "1.2.0", "asset_pattern": "windows-x86_64.zip" },
+  "luau": { "github": "luau-lang/luau", "version": "0.744", "asset": "luau-windows.zip", "dest": "tools/luau" },
+  "rokit_tools": ["rojo", "selene", "stylua", "luau-lsp", "lune"],
+  "winget": {
+    "git": "Git.Git",
+    "gh": "GitHub.cli",
+    "python": "Python.Python.3.12",
+    "node": "OpenJS.NodeJS.LTS",
+    "blender": "BlenderFoundation.Blender"
+  },
+  "npm": { "claude": "@anthropic-ai/claude-code" },
+  "minimums": { "python": "3.10", "node": "18.0", "git": "2.40" },
+  "external_skills": "studio/external-skills.json"
+}

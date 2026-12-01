@@ -13,3 +13,13 @@ For Roblox work (Luau, Studio, remotes, DataStores, UI, worldbuilding, modelling
 **Accuracy over savings (non-negotiable):** the TL;DR is a pointer, not a substitute. For high-stakes work (player data and DataStores, purchases and receipts, paid random items and policy, remotes and security, anything that ships to live players), always read the note's full `## Common mistakes` and `## Checklist` sections, and the section that holds the exact numbers or API rules you are about to use. Also read further whenever the TL;DR leaves any doubt. Never cite a number you only saw in a TL;DR without opening its section.
 
 Deeper workflows (Blender modelling, trend games, council review) are in `skills/*/SKILL.md`; any agent can follow them as plain instructions.
+
+## Working in this repo with another developer
+
+This repo is a shared studio (two developers, separate accounts). Any agent, not only Claude Code:
+
+- Start: `python dev/studio/studio.py start`; read `studio/PROJECT_STATE.md` and the newest `studio/handoffs/`.
+- Work only on a claimed GitHub issue, on its `task/<issue>-<slug>` branch. Never commit source to `main`, never force-push, never touch another developer's uncommitted work.
+- Check `studio/ownership.json` before changing shared areas; coordinate on the issue first.
+- End: `python dev/studio/studio.py end`, then a handoff (`studio.py handoff`) and a pull request. Report only checks that actually ran.
+- Full rules: `studio/WORKFLOW.md`.

@@ -1,0 +1,142 @@
+[
+ {
+  "name": "type:task",
+  "color": "1d76db",
+  "description": "Planned work item"
+ },
+ {
+  "name": "type:bug",
+  "color": "d73a4a",
+  "description": "Something is broken"
+ },
+ {
+  "name": "type:infra",
+  "color": "5319e7",
+  "description": "Workflow, CI, tooling, setup"
+ },
+ {
+  "name": "type:design",
+  "color": "fbca04",
+  "description": "Game design decision or spec"
+ },
+ {
+  "name": "type:research",
+  "color": "c5def5",
+  "description": "Reference gathering or analysis"
+ },
+ {
+  "name": "status:ready",
+  "color": "0e8a16",
+  "description": "Can be claimed"
+ },
+ {
+  "name": "status:in-progress",
+  "color": "fef2c0",
+  "description": "Claimed; someone is working on it"
+ },
+ {
+  "name": "status:blocked",
+  "color": "b60205",
+  "description": "Waiting on a dependency or decision"
+ },
+ {
+  "name": "status:review",
+  "color": "bfd4f2",
+  "description": "PR open, waiting for review"
+ },
+ {
+  "name": "priority:P0",
+  "color": "b60205",
+  "description": "Drop everything"
+ },
+ {
+  "name": "priority:P1",
+  "color": "d93f0b",
+  "description": "Next up"
+ },
+ {
+  "name": "priority:P2",
+  "color": "fbca04",
+  "description": "Normal"
+ },
+ {
+  "name": "priority:P3",
+  "color": "c2e0c6",
+  "description": "Someday"
+ },
+ {
+  "name": "needs-owner-approval",
+  "color": "e99695",
+  "description": "Architecture, security, destructive or publishing change: owner must approve"
+ },
+ {
+  "name": "vault-sync",
+  "color": "ededed",
+  "description": "Automatic notes sync (Obsidian Git)"
+ },
+ {
+  "name": "area:game-grow-a-monster-shared",
+  "color": "006b75",
+  "description": "Shared: coordinate. games/grow-a-monster/src/shared/**"
+ },
+ {
+  "name": "area:game-grow-a-monster",
+  "color": "0052cc",
+  "description": "games/grow-a-monster/**, test-reports/grow-a-monster/**"
+ },
+ {
+  "name": "area:game-vfx-lab-shared",
+  "color": "006b75",
+  "description": "Shared: coordinate. games/vfx-lab/src/shared/**, games/vfx-lab/library/**"
+ },
+ {
+  "name": "area:game-vfx-lab",
+  "color": "0052cc",
+  "description": "games/vfx-lab/**, test-reports/vfx-lab/**"
+ },
+ {
+  "name": "area:game-snatch-the-sun",
+  "color": "0052cc",
+  "description": "games/snatch-the-sun/**"
+ },
+ {
+  "name": "area:game-templates",
+  "color": "006b75",
+  "description": "Shared: coordinate. games/_templates/**"
+ },
+ {
+  "name": "area:test-harness",
+  "color": "006b75",
+  "description": "Shared: coordinate. dev/rbxtest/**, .claude/commands/rbx-test.md"
+ },
+ {
+  "name": "area:infra",
+  "color": "006b75",
+  "description": "Shared: coordinate. .github/**, dev/**, setup/**"
+ },
+ {
+  "name": "area:studio-knowledge",
+  "color": "006b75",
+  "description": "Shared: coordinate. studio/**, learning/**, reviews/**"
+ },
+ {
+  "name": "area:research",
+  "color": "006b75",
+  "description": "Shared: coordinate. research/**"
+ },
+ {
+  "name": "area:vault",
+  "color": "006b75",
+  "description": "Shared: coordinate. LihFolk Vault V2/**"
+ },
+ {
+  "name": "area:skills",
+  "color": "006b75",
+  "description": "Shared: coordinate. skills/**, agents/**, commands/**"
+ },
+ {
+  "name": "area:repo-docs",
+  "color": "006b75",
+  "description": "Shared: coordinate. README.md, CHANGELOG.md, LICENSE.md"
+ }
+]

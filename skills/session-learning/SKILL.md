@@ -14,6 +14,7 @@ Full rules: `learning/Learning Workflow.md`. Log: `learning/Lessons Log.md`. Rec
    - Roblox symptom with cause and fix → one line in `SYMPTOMS.md` (`symptom | cause | fix | [[note]]`).
    - A tool can catch it → enforce it in `dev/lint/` config, `hooks/scripts/rules.tsv`, or an rbxtest check. Prefer this.
    - Process mistake → propose one line for `CLAUDE.md` or `AGENTS.md`, and ask the owner first.
-5. **Report** to the owner in 3 lines max: lessons added, what was promoted, anything waiting for their OK.
+5. **Shared studio**: this log is shared by both developers (it merges with git's `union` driver, so add entries; don't rewrite others'). Put your GitHub login in the `Author:` line. Session-specific context (what's half-done, what's next) goes in a handoff (`python dev/studio/studio.py handoff`), not in the log.
+6. **Report** to the owner in 3 lines max: lessons added, what was promoted, anything waiting for their OK.
 
 Never log secrets, account data or player data. Don't invent lessons to fill the log: an empty session is a fine result.

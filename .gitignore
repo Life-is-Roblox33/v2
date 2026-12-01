@@ -31,3 +31,21 @@ sourcemap.json
 
 # game research: videos over 95 MB stay local (GitHub rejects files over 100 MB)
 research/Roblox Game Research/Media/_large/
+
+# studio: machine-local state (onboarding reports, per-developer settings), never shared
+.studio-local/
+.claude/settings.local.json
+
+# Roblox place files and editor backups stay out of git (studio/ASSET_POLICY.md)
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.blend1
+*.blend@
+
+# credentials (also refused by the pre-commit secret scan)
+.env
+.env.*
+!.env.example
+*.pem

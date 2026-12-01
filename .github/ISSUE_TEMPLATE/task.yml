@@ -1,0 +1,97 @@
+name: Task
+description: One unit of work with an owner, a branch and acceptance criteria. The issue number is the task id.
+title: "[task] "
+labels: ["type:task", "status:ready"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Claim it with `python dev/studio/studio.py claim <number>` (assigns you, sets status:in-progress, creates the branch).
+        Status lives in the `status:*` label; priority in `priority:*`; systems in `area:*` (studio.py new sets them; on this form, add them in the sidebar).
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What and why, in 1-3 sentences.
+    validations:
+      required: true
+  - type: dropdown
+    id: developer
+    attributes:
+      label: Assigned developer
+      description: Who should do it. The real lock is the issue assignee, set by `studio.py claim`.
+      options: ["unassigned (anyone may claim)", "username34577", "djacheta"]
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: ["P2 normal", "P0 drop everything", "P1 next up", "P3 someday"]
+    validations:
+      required: true
+  - type: checkboxes
+    id: areas
+    attributes:
+      label: Affected areas (studio/ownership.json)
+      description: Add the matching `area:*` labels too; shared areas need coordination before changes.
+      options:
+        - label: "game-grow-a-monster-shared"
+        - label: "game-grow-a-monster"
+        - label: "game-vfx-lab-shared"
+        - label: "game-vfx-lab"
+        - label: "game-snatch-the-sun"
+        - label: "game-templates"
+        - label: "test-harness"
+        - label: "infra"
+        - label: "studio-knowledge"
+        - label: "research"
+        - label: "vault"
+        - label: "skills"
+        - label: "repo-docs"
+  - type: textarea
+    id: files
+    attributes:
+      label: Files and systems
+      description: Paths or modules you expect to change. Shared modules (src/shared, test harness, infra) need a heads-up comment.
+    validations:
+      required: true
+  - type: textarea
+    id: deps
+    attributes:
+      label: Dependencies
+      description: "Other tasks this waits for, as #numbers (studio.py warns when they are still open). 'None' if none."
+      value: "None"
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable outcomes. Verified evidence only (test reports, commands, Studio runs).
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: checkboxes
+    id: testing
+    attributes:
+      label: Testing requirements
+      options:
+        - label: "`python dev/lint/lint.py` shows new 0"
+        - label: "`python dev/studio/checks.py all` passes"
+        - label: "Offline Lune tests (`lune run games/<game>/tests/run.luau`)"
+        - label: "Studio suites via `/rbx-test <game>` (solo)"
+        - label: "Multi-client / replication suite"
+        - label: "Manual playtest notes in the PR"
+        - label: "Review packet (`python dev/review/make_review.py`) for a major change"
+  - type: input
+    id: branch
+    attributes:
+      label: Branch
+      description: Filled in by claim. Pattern task/<issue>-<slug>.
+      placeholder: task/123-short-name
+  - type: dropdown
+    id: approval
+    attributes:
+      label: Needs owner approval?
+      description: Architecture, security, destructive, permission, paid-service or publishing changes. Also add the needs-owner-approval label.
+      options: ["No", "Yes"]

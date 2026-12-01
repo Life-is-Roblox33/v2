@@ -1,0 +1,20 @@
+{
+  "_doc": "Skills that are NOT in this repo but the studio relies on. Installed per machine by setup/onboard.ps1 (never copied into git). Listed in studio/SKILLS.md.",
+  "skills": [
+    {
+      "name": "roblox-vfx",
+      "source": "https://github.com/1nird/roblox-vfx-v2",
+      "install_to": "~/.claude/skills/roblox-vfx",
+      "license": "rxz free licence: use and modify in your own projects; may not be sold; keep the licence file with copies (copy in games/vfx-lab/library/effects/LICENSE-roblox-vfx.txt)",
+      "docs": "LihFolk Vault V2/Roblox Development/Resources/VFX/Roblox VFX V2/Installation.md",
+      "used_by": [
+        "games/vfx-lab"
+      ],
+      "ref": "b2a2a1daa6be92fe7a060d7c6e3a1ad3328c82c1",
+      "ref_note": "Pinned 2026-12-01 (layout and licence checked; code not reviewed line by line). Update the ref in a reviewed PR.",
+      "license_files": [
+        "LICENSE.txt"
+      ]
+    }
+  ]
+}

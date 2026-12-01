@@ -11,6 +11,6 @@ Mistakes that happened more than once, and what now stops them. Workflow: [[Lear
 
 | Mistake | Times | Last seen | Prevention | How |
 |---|---|---|---|---|
-| Committing files a check rewrote (generated reports with only a new date) | 2 | 2026-11-20 | `git status` before commit; restore date-only report changes; commit only the reviewed paths | Rule, plus the agent-work review checklist |
+| Committing files a check rewrote (generated reports with only a new date) | 3 | 2026-12-01 | `git status` before commit; restore date-only report changes; commit only the reviewed paths. Generators should compare ignoring the date (done for research_index.py) | Enforced for the research hook (self-test in CI); rule for the rest |
 | Code that passes compile but breaks with Roblox types (unknown members, nil passed as string) | baseline | 2026-11-20 | `python dev/lint/lint.py` must show 0 new findings before a change is approved | Enforced (CI `lint` job) |
 | Tests that quietly stop running a check | 1 | 2026-11-20 | A vanished PASS check is a regression | Enforced (`rbxtest.py`, CI self-test) |
