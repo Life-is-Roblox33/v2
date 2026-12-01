@@ -20,7 +20,7 @@ jobs:
         run: python "LihFolk Vault V2/_tools/api_check.py" --strict
       - name: Install Luau
         run: |
-          curl -sSL -o luau.zip "https://github.com/luau-lang/luau/releases/download/${LUAU_VERSION}/luau-ubuntu.zip"
+          curl -sSfL --retry 4 --retry-all-errors -o luau.zip "https://github.com/luau-lang/luau/releases/download/${LUAU_VERSION}/luau-ubuntu.zip"
           unzip -q luau.zip -d "$HOME/luau"
           echo "LUAU_COMPILE=$HOME/luau/luau-compile" >> "$GITHUB_ENV"
       - name: Every Luau snippet compiles

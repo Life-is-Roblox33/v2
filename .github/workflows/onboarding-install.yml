@@ -28,8 +28,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File setup\onboard.ps1 -Install -Yes -NonInteractive -SkipStudio
-          Write-Host "exit code $LASTEXITCODE"
+          Write-Host "exit code $LASTEXITCODE (1 = sign-in and git author missing on a CI runner; checked item by item next)"
           Get-Content .studio-local\onboarding-report.md
+          exit 0
       - name: Required items installed and tests passing
         shell: powershell
         run: |

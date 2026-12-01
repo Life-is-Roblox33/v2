@@ -18,8 +18,10 @@ Set up the two-developer studio (shared memory, task system, git workflow, guard
 - CLAUDE.md / AGENTS.md: multi-developer rules replace "commit to main". Lune pinned in rokit.toml. 28 labels created on GitHub.
 
 ## Verified
-- `python dev/studio/checks.py all`: all ok. `dev/studio/test_studio.py`: 53/53 (real commits/pushes against a temp origin). Research hook test 38/38. rbxtest self-test OK. Vault checks (index, API names, consistency, eval) pass. `claude plugin validate .` passes (1 old warning).
-- Not run here: lint gate and Luau compile (tool downloads blocked in the cloud session), PowerShell scripts (no PowerShell here): CI `Studio checks → windows-onboarding` runs them on Windows.
+- Adversarial review: `reviews/2026-12-01-collaboration-infrastructure-adversarial-review.md` (13 findings fixed, verified-vs-untested table).
+- Linux: checks all ok; test_studio 57/57, claim race 8/8, two-developer 16/16, read-only 15/15, research 38/38, rbxtest OK, vault checks pass.
+- Clean Windows (CI): onboarding -CheckOnly and -Install -Yes (pinned tools, lint new 0, Lune 263 passed, all studio tests).
+- Not verified: real GitHub issue claims (Issues disabled), Studio/MCP/sign-ins, two physical PCs.
 
 ## Not done / next
 - Owner: enable Issues; decide D-004 (branch protection), D-005 (visibility), D-006 phase 2 (Obsidian clone); add djacheta to the repo.
