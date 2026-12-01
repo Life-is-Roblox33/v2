@@ -167,6 +167,9 @@ def build(a, out, repo):
         raise SystemExit(f"games/{a.game} has no default.project.json")
     if out.exists():
         raise SystemExit(f"{out} already exists: choose a new --out (nothing is ever overwritten)")
+    import os
+    if not (os.environ.get("GIT_AUTHOR_NAME") or git(ROOT, "config", "user.name", check=False)):
+        raise SystemExit("set your git identity first (git config --global user.name / user.email): commits use it")
     src_sha = git(ROOT, "rev-parse", "HEAD")
     with tempfile.TemporaryDirectory(prefix="game_export_") as tmp:
         exp = Path(tmp) / "src"
