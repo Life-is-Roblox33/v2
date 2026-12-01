@@ -20,6 +20,16 @@ Entry template:
 - Promoted to: (SYMPTOMS line, rule, lint, skill, or "not yet")
 ```
 
+### 2026-12-01: a rename hides the deleted path from `git diff --name-only`
+- Author: username34577 (+ Claude)
+- Context: adversarial test of the main-branch guard (notes-only commits).
+- What happened: `git mv games/x/Main.luau learning/Main.md` on main was accepted as a notes-only commit, deleting game code.
+- Root cause: rename detection reports only the new path.
+- Fix / rule: path policies diff with `--no-renames`.
+- Evidence: reproduced in a temp repo (commit exit 0); after the fix `test_studio.py` check "moving game code into a notes folder on main refused" passes (54/54).
+- Label: Verified
+- Promoted to: test_studio.py (CI)
+
 ### 2026-12-01: "check, then assign" task claims race
 - Author: username34577 (+ Claude)
 - Context: adversarial review of `studio.py claim` before merging the collaboration PR.

@@ -88,10 +88,12 @@ def is_knowledge(path, own=None):
 
 
 def changed_files(mode, arg=None):
+    # --no-renames: a rename is reported as delete old + add new, so moving game code into a notes folder can't
+    # pass as "notes only" (it deletes the code at its old path).
     if mode == "staged":
-        out = git("diff", "--cached", "--name-only", "-z", "--diff-filter=ACMRD")
+        out = git("diff", "--cached", "--name-only", "-z", "--no-renames", "--diff-filter=ACMRD")
     else:
-        out = git("diff", "--name-only", "-z", "--diff-filter=ACMRD", arg)
+        out = git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=ACMRD", arg)
     return [f for f in out.split("\0") if f]
 
 

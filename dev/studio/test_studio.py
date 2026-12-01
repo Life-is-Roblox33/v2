@@ -148,6 +148,12 @@ def hook_tests():
         check("hook: code commit on main refused", r.returncode != 0 and "studio-guard" in r.stderr, r.stderr[-300:])
         git(repo, "reset", "-q", "games/demo/src/Main.luau")
 
+        git(repo, "mv", "games/demo/src/Main.luau", "learning/Main.md")
+        r = git(repo, "commit", "-m", "vault backup: rename", ok=False)
+        check("hook: moving game code into a notes folder on main refused", r.returncode != 0 and "studio-guard" in r.stderr, r.stderr[-300:])
+        git(repo, "reset", "-q", "--hard", "HEAD")
+        write(repo, "games/demo/src/Main.luau", "print('v2 unfinished')\n")  # the next scenarios use this edit
+
         write(repo, "learning/Lessons Log.md", "# Lessons\n- new note\n")
         git(repo, "add", "learning/Lessons Log.md")
         r = git(repo, "commit", "-m", "vault backup: notes", ok=False)
