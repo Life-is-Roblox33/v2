@@ -5,7 +5,7 @@ Standard library only. Run after every TikTok batch:
     python "research/TikTok Notes/_tools/tiktok_index.py"
 Check a video before researching it (exit code 0 = already researched, 1 = new):
     python "research/TikTok Notes/_tools/tiktok_index.py" --has 7708469682512170253
-Check a screenshot that has no URL (exact SHA-256, or near match by dHash when Pillow is installed):
+Check a screenshot that has no URL (exact SHA-256, or dHash near match; uses upload_batch.py):
     python "research/TikTok Notes/_tools/tiktok_index.py" --has "phone shot.png"
 Notes list screenshot fingerprints as `sha256:<64 hex>` and optional `dhash:<16 hex>` on the same line.
 """
@@ -20,7 +20,6 @@ OUT_JSON = NOTES / "tiktok-research-index.json"
 SKIP_FILES = {OUT_MD.name}
 URL = re.compile(r"https://www\.tiktok\.com/@([\w.]+)/(video|photo)/(\d{15,20})")
 CAPTURE = re.compile(r"sha256:([0-9a-f]{64})(?:\s+dhash:([0-9a-f]{16}))?")
-NEAR = 6  # dHash bits, same threshold as media_intake.py
 ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*@([\w.]+)\s*\|\s*\[link\]\((https://www\.tiktok\.com/[^)]+)\)\s*\|\s*([^|]+)\|\s*(.*)\|\s*$")
 
 
@@ -49,34 +48,18 @@ def build_captures():
     return caps
 
 
-def dhash(path):
-    """Same 64-bit dHash as media_intake.py (full image only). None without Pillow."""
-    try:
-        from PIL import Image
-        with Image.open(path) as im:
-            px = list(im.convert("L").resize((9, 8), Image.LANCZOS).tobytes())
-    except Exception:
-        return None
-    bits = 0
-    for r in range(8):
-        for c in range(8):
-            bits = (bits << 1) | (px[r * 9 + c] > px[r * 9 + c + 1])
-    return f"{bits:016x}"
-
-
 def check_capture(arg):
-    """--has for a file or sha256: exact match, else nearest dHash within NEAR bits."""
-    import hashlib
-    caps = build_captures()
+    """--has for a screenshot or sha256: delegates to upload_batch.py (the one fingerprint implementation)."""
+    sys.path.insert(0, str(NOTES.parent / "Roblox Game Research" / "_tools"))
+    import upload_batch as ub
     f = Path(arg)
-    sha = hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file() else arg.lower().removeprefix("sha256:")
-    if sha in caps:
-        return {"match": "exact", **caps[sha]}
-    dh = dhash(f) if f.is_file() else None
-    near = sorted(((bin(int(dh, 16) ^ int(c["dhash"], 16)).count("1"), c) for c in caps.values() if c["dhash"]),
-                  key=lambda t: t[0]) if dh else []
-    if near and near[0][0] <= NEAR:
-        return {"match": f"near ({near[0][0]} bits)", **near[0][1]}
+    if not f.is_file():
+        sha = arg.lower().removeprefix("sha256:")
+        e = ub.prior().get(sha)
+        return {"match": "exact", **e} if e else None
+    r = ub.classify([f])[0]
+    if r["class"] in ("exact", "similar"):
+        return {"match": r["class"], "where": r["match"], "sha256": r["sha256"]}
     return None
 
 

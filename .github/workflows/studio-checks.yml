@@ -33,8 +33,12 @@ jobs:
         run: python dev/studio/test_new_game_repo.py
       - name: Research hook self-test (no date churn, read-only mode)
         run: python "research/Roblox Game Research/_tools/test_research_index.py"
+      - name: Pillow for the perceptual-hash tests (test-only; the tools run without it)
+        run: python -m pip install --quiet pillow
       - name: Local media intake self-test (dedup, privacy gate, resume; perceptual checks SKIP without Pillow)
         run: python "research/Roblox Game Research/_tools/test_media_intake.py"
+      - name: Chat screenshot batches self-test (exact, similar, idempotent rows, privacy guard; SKIP without Pillow)
+        run: python "research/Roblox Game Research/_tools/test_upload_batch.py"
       - name: Secret scan (whole tree)
         run: python dev/studio/checks.py secrets --all
       - name: Secret scan and file sizes (this pull request's changes)
