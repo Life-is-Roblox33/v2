@@ -224,7 +224,13 @@ if (-not (Test-Path (Join-Path $RepoPath ".git"))) {
             elseif ($CheckOnly) { Add-Result "git $k" "WARN" "is '$cur'" "git config --local $k $($want[$k])" }
             else { & $git config --local $k $want[$k]; Add-Result "git $k" "FIXED" "set to $($want[$k]) (this clone only)" }
         }
-        if (-not $CheckOnly) {
+        # V2_REPO always means "the clone that holds the LihFolk vault": a private game repo's onboarding must not
+        # repoint it (its CLAUDE.md finds the vault through V2_REPO).
+        if (-not (Test-Path (Join-Path $RepoPath "LihFolk Vault V2"))) {
+            $cur = [Environment]::GetEnvironmentVariable("V2_REPO", "User")
+            if ($cur -and (Test-Path (Join-Path $cur "LihFolk Vault V2"))) { Add-Result "V2_REPO" "OK" "points at the vault clone (left as is)" }
+            else { Add-Result "V2_REPO" "MISSING" "no V2 vault clone registered" "Run setup\onboard.ps1 in your v2 clone first" }
+        } elseif (-not $CheckOnly) {
             if ([Environment]::GetEnvironmentVariable("V2_REPO", "User") -ne $RepoPath) {
                 [Environment]::SetEnvironmentVariable("V2_REPO", $RepoPath, "User")
                 Add-Result "V2_REPO" "FIXED" "user environment variable -> $RepoPath (used by Rojo Autostart.bat)"
