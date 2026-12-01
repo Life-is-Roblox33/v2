@@ -408,7 +408,7 @@ One line per note: `title | path | tags | ~whole-note tokens`. Grep it for an AP
 - Measuring Onboarding - Funnels, Drop-off and A-B Tests | 11 Monetization Publishing and Live Ops/Measuring Onboarding - Funnels, Drop-off and A-B Tests.md | analytics, onboarding, ftue, funnels, drop-off, ab-testing, retention, d1-retention, analyticsservice | ~1.7k tok
 - Monetization Overview | 11 Monetization Publishing and Live Ops/Monetization Overview.md | monetization, robux, overview, business, live-ops | ~3.9k tok
 - Paid Random Items and Odds Disclosure in Practice | 11 Monetization Publishing and Live Ops/Paid Random Items and Odds Disclosure in Practice.md | monetization, policy, paid-random-items, odds, rng, compliance, luau | ~5.0k tok
-- Pricing and Store Design | 11 Monetization Publishing and Live Ops/Pricing and Store Design.md | monetization, pricing, managed-pricing, regional-pricing, shop, store-design, luau | ~4.1k tok
+- Pricing and Store Design | 11 Monetization Publishing and Live Ops/Pricing and Store Design.md | monetization, pricing, managed-pricing, regional-pricing, shop, store-design, luau | ~4.4k tok
 - Publishing an Experience | 11 Monetization Publishing and Live Ops/Publishing an Experience.md | publishing, release, audience, kids-and-select, server-management, live-ops | ~3.4k tok
 - Refunds Chargebacks and Purchase Support | 11 Monetization Publishing and Live Ops/Refunds Chargebacks and Purchase Support.md | monetization, refunds, chargebacks, support, webhooks, purchases, live-ops, luau | ~5.2k tok
 - Roblox Policies Ratings and Compliance | 11 Monetization Publishing and Live Ops/Roblox Policies Ratings and Compliance.md | policy, compliance, maturity, paid-random-items, policyservice, odds, luau | ~4.1k tok
@@ -884,7 +884,7 @@ One line per note: `title | path | tags | ~whole-note tokens`. Grep it for an AP
 - Procedural Blender Assets Start Here | 45 Procedural Blender Assets/Procedural Blender Assets Start Here.md | blender, python, procedural, modeling, rendering, hub | ~1.3k tok
 - Stylised Log Cabin Worked Example | 45 Procedural Blender Assets/Stylised Log Cabin Worked Example.md | blender, python, buildings, stylised, low-poly, environment, snow, vertex-colors, modules, export | ~3.7k tok
 - Stylised Shop Stand Worked Example | 45 Procedural Blender Assets/Stylised Shop Stand Worked Example.md | blender, python, props, stylised, low-poly, environment, awning, export | ~3.5k tok
-- Stylised Weapons From a Concept | 45 Procedural Blender Assets/Stylised Weapons From a Concept.md | blender, weapons, sword, stylized, materials | ~2.4k tok
+- Stylised Weapons From a Concept | 45 Procedural Blender Assets/Stylised Weapons From a Concept.md | blender, weapons, sword, stylized, materials | ~2.5k tok
 
 ## 46 Resource Library
 
