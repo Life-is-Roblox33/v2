@@ -36,6 +36,7 @@ class FakeGitHub:
                       "labels": [{"name": "status:ready"}, {"name": "area:game-grow-a-monster"}], "assignees": []}
         self.comments = []
         self.local = threading.local()
+        self.stale_first_read = False
         self.barrier = None  # set to make every claimant finish its reads before anyone writes
 
     def api(self, path, method="GET", fields=None, check=True):
@@ -65,7 +66,12 @@ class FakeGitHub:
                 if method == "POST":
                     c = {"id": next(self.ids), "body": fields["body"], "user": {"login": studio.me()}}
                     self.comments.append(c)
+                    self.local.reads_after_post = 0
                     return c
+                n = getattr(self.local, "reads_after_post", None)
+                if self.stale_first_read and n == 0:  # GitHub lag: the first read after my post misses others' new posts
+                    self.local.reads_after_post = 1
+                    return [c for c in self.comments if c["user"]["login"] == studio.me() or c["id"] < 1000]
                 return list(self.comments)
             m = re.search(r"/issues/comments/(\d+)$", path)
             if m and method == "DELETE":
@@ -77,6 +83,7 @@ class FakeGitHub:
 
 
 def install(fake):
+    studio.CONFIRM_DELAY_S = 0
     who = threading.local()
     studio.gh = fake.api
     studio.gh_pages = lambda path: fake.api(path)
@@ -95,8 +102,9 @@ def claim_as(who, login, out):
         out[login] = ("refused", str(e), "")
 
 
-def race_once(seed):
+def race_once(seed, stale=False):
     fake = FakeGitHub()
+    fake.stale_first_read = stale
     who = install(fake)
     fake.barrier = threading.Barrier(2)
     out = {}
@@ -120,6 +128,13 @@ def main():
         if len(winners) != 1 or assignees != winners or status != ["status:in-progress"]:
             bad.append((i, winners, assignees, status, {k: v[1] for k, v in out.items()}))
     check(f"simultaneous claims: exactly one holder in {runs}/{runs} races", not bad, str(bad[:2]))
+
+    bad = []
+    for i in range(runs):
+        winners, assignees, status, out = race_once(i, stale=True)
+        if len(winners) != 1 or assignees != winners or status != ["status:in-progress"]:
+            bad.append((i, winners, assignees, status))
+    check(f"stale reads (GitHub lag): the confirmation round leaves one holder in {runs}/{runs}", not bad, str(bad[:2]))
 
     fake = FakeGitHub()
     who = install(fake)

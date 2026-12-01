@@ -5,7 +5,7 @@ tags: [studio, state]
 
 # Project state
 
-**Last updated:** 2026-12-01 by username34577's Claude (collaboration infrastructure, branch `claude/ecstatic-bohr-vtonxy`)
+**Last updated:** 2026-12-01 by username34577's Claude (task #5, after merging PR 3)
 
 Keep this page short (CI fails above 150 lines). Facts only, each with where it was verified. Details go in game docs, DECISIONS or handoffs.
 
@@ -14,10 +14,10 @@ Keep this page short (CI fails above 150 lines). Facts only, each with where it 
 | Item | State | Evidence |
 |---|---|---|
 | Repo | `Life-is-Roblox33/v2`, **public**, fork of `lihfolk-cy/v2-vault`. Old name `username34577/v2` redirects | GitHub API, 2026-12-01 |
-| Developers | username34577 (owner); djacheta: **not onboarded yet** (no verification report) | studio/ONBOARDING.md |
-| Workflow | Task branches + PRs into `main`; GitHub Issues as task locks | studio/WORKFLOW.md |
-| Branch protection on main | **Not enabled** (waiting for owner approval; see DECISIONS D-004) | `GET .../branches/main/protection` → 404 |
-| Issues | **Disabled**: owner must enable (Settings → General → Features → Issues); task labels already created (28) | `has_issues: false`; settings writes blocked for cloud sessions |
+| Developers | username34577 (owner); djacheta: Write access, **not onboarded yet** (issue #4) | GitHub collaborator permission API |
+| Workflow | Task branches + PRs into `main`; GitHub Issues as task locks. Infrastructure merged (PR 3, merge d2071b1) | studio/WORKFLOW.md |
+| Branch protection on main | **Not enabled**: cloud sessions can't write it; owner runs `setup/github-protect-main.ps1 -Apply -TaskBranches` (D-004) | API 403 from the cloud session |
+| Issues | Enabled; task #5 claimed through `studio.py claim` (real GitHub) | issue #5 comments |
 | CI | Vault checks, Game checks (compile + lint gate), Studio checks (docs, ownership, secrets, Lune, research hook tests, Windows onboarding dry run) | `.github/workflows/` |
 | Milestone: two PCs as one studio | **Not demonstrated yet**: run studio/INTEGRATION_TEST.md after djacheta's onboarding | - |
 | Validation | Adversarial review + verified/untested matrix | `reviews/2026-12-01-collaboration-infrastructure-adversarial-review.md` |

@@ -20,6 +20,16 @@ Entry template:
 - Promoted to: (SYMPTOMS line, rule, lint, skill, or "not yet")
 ```
 
+### 2026-12-01: GitHub's issue list lags behind writes
+- Author: username34577 (+ Claude)
+- Context: first real use of Issues: `studio.py drill setup`, run twice to prove it idempotent.
+- What happened: the second run didn't see the four issues the first had just created and made duplicates (#10-13, closed); `tasks` also listed a just-closed issue as open.
+- Root cause: list endpoints are eventually consistent; a GET by number is current.
+- Fix / rule: never dedupe or lock on a freshly read list alone. `drill setup` also probes the next numbers by GET; `claim` re-checks the ticket order ~4 s after assigning and undoes itself if it lost.
+- Evidence: issues #10-13 (closed as duplicates); `test_claim_race.py` stale-read case: 40/40 double holders without the second look, 40/40 single holder with it.
+- Label: Verified
+- Promoted to: test_claim_race.py (CI); WORKFLOW.md
+
 ### 2026-12-01: a rename hides the deleted path from `git diff --name-only`
 - Author: username34577 (+ Claude)
 - Context: adversarial test of the main-branch guard (notes-only commits).

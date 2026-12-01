@@ -13,7 +13,8 @@ tags: [studio, obsidian, git, sync]
 | Obsidian Git auto-commits **everything** changed in the repo every 10 minutes and pushes to the checked-out branch (`main`) | CLAUDE.md (old rule); commits titled `vault backup: ...` by username34577 |
 | It has already pushed unfinished game code to `main` | `9a4f1c8 vault backup: 2026-11-19` changed 4 files in `games/grow-a-monster/src/` |
 | Its auto-pull merges others' pushes into whatever branch is checked out, mid-task | Obsidian Git pulls the current branch's upstream |
-| Phone: Obsidian mobile + Obsidian Git (isomorphic-git) syncs the same repo | Owner's setup; mobile Git doesn't support Git LFS or hooks |
+| Phone access exists, but **how it syncs is not verified**: Obsidian Git on the phone (through GitHub) or OneDrive (the dev clone is inside OneDrive) | Check on the phone: Settings → Community plugins → is Obsidian Git enabled? |
+| The dev clone is inside OneDrive | Path recorded in `reviews/` (2026-11-21); OneDrive syncing `.git` can corrupt it and create conflict copies |
 
 With two developers and task branches, the risks are: notes sync pushes half-finished code to `main`; it auto-commits on top of a task branch; and its pulls or commits collide with a running Claude session.
 
@@ -31,9 +32,9 @@ powershell -ExecutionPolicy Bypass -File setup\obsidian-sync-clone.ps1          
 powershell -ExecutionPolicy Bypass -File setup\obsidian-sync-clone.ps1 -Apply     # does it
 ```
 
-It clones the repo again next to your dev clone (`...\v2-notes`), keeps it on `main`, installs the guard hooks there, and copies your root `.obsidian` folder (themes, plugins, Obsidian Git settings) into it. Then in Obsidian: **Open folder as vault → v2-notes**. Nothing is deleted or moved; the old vault stays in Obsidian's vault list until you remove it.
+It clones the repo again into `%USERPROFILE%\Obsidian\v2-notes` (**outside OneDrive** on purpose), keeps it on `main`, installs the guard hooks there, and copies your root `.obsidian` folder (themes, plugins, Obsidian Git settings) into it. Then in Obsidian: **Open folder as vault → v2-notes**. Nothing is deleted or moved; the old vault stays in Obsidian's vault list until you remove it.
 Result: Obsidian commits and pulls only in `v2-notes` (always `main`, notes only); Claude and you develop in the dev clone on task branches; they meet through GitHub. Notes edited in the dev clone are committed on the task branch like any other change.
-Phone: unchanged (it syncs `main`).
+Phone: unchanged **if** it uses Obsidian Git (it syncs `main` on GitHub). If the phone reads the vault through OneDrive instead, don't do phase 2 yet: tell Claude, and we'll plan the phone first (moving the vault would cut it off).
 Impact: Obsidian now shows the `v2-notes` copy; game code there is read-only in practice (the hooks refuse code commits on `main`). Disk: one more ~65 MB clone.
 
 **Phase 3 (if branch protection blocks direct pushes for non-admins):** djacheta's notes sync pushes to `vault-sync/djacheta`; CI ("Studio checks → notes-only") verifies a `vault-sync/*` PR touches only notes paths, and either developer merges it.

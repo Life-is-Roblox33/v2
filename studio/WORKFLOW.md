@@ -34,7 +34,7 @@ python dev/studio/studio.py release 12                # give it back (owner: rel
 
 The lock lives on GitHub, never in local files. **How a claim works** (race-safe, tested by `dev/studio/test_claim_race.py`): `claim` checks the assignee, then posts a claim comment carrying a hidden `studio-claim:<login>` marker and reads the comments back. The earliest live marker (comment ids only grow) wins. The loser deletes its own marker and is refused before it assigns or labels anything. Only markers posted by a studio developer for themselves count (anyone can comment on a public repo); `release` posts a `studio-release` marker. With the old assign-only approach, 40/40 forced simultaneous claims ended with two holders; with tickets, 40/40 ended with exactly one.
 
-Residual risk: GitHub may serve a comment list a moment stale right after a write; in the worst case both see themselves first. That shows as two claim comments on the issue, and `studio.py start` lists the task under both developers, so resolve it by talking.
+Lag: GitHub's lists really do lag a few seconds behind writes (observed 2026-12-01: an immediate rerun of `drill setup` duplicated four issues). So `claim` looks again ~4 s after assigning (`STUDIO_CLAIM_CONFIRM_S`); if another ticket is first, it undoes itself. Tested with stale first reads: without the second look 40/40 races left two holders; with it, 40/40 left one. A lag longer than the confirmation delay could still slip through; it would show as two claim comments, and `start` lists the task under both developers.
 
 ## Ownership and shared systems
 

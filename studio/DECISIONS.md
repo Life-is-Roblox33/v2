@@ -37,7 +37,7 @@ Format:
 
 ## D-003: GitHub Issues are the task system and the lock
 - Date / by: 2026-12-01, username34577 (+ Claude)
-- Status: Accepted; waiting for the owner to enable Issues in repo settings (labels are created)
+- Status: Accepted; Issues enabled by the owner (2026-12-01); first real claim: #5
 - Context: local files can't be a real-time lock between two PCs.
 - Decision: one issue per task; assignee + `status:*` label = lock; `area:*` labels map to `studio/ownership.json`; `studio.py claim` refuses tasks held by someone else and warns on same-area work.
 - Consequences: issues on a **public** repo are public (see D-005). Undo: disable Issues in repo settings (history stays).
