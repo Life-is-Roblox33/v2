@@ -11,6 +11,8 @@
     python dev/studio/studio.py new "<title>" --area <id>[,<id>] [--priority P2] [--type task] [--body-file f]
     python dev/studio/studio.py handoff [<issue>] [--topic slug]   # write studio/handoffs/<date>-<you>-<task>.md skeleton
     python dev/studio/studio.py end                       # END checklist: validation, secrets, handoff, status, push hints
+    python dev/studio/studio.py skills-update             # update the installed LihFolk plugin if this clone is newer
+    python dev/studio/studio.py drill setup               # create the two-developer integration drill issues
     python dev/studio/studio.py labels                    # create/update repo labels from .github/labels.json (owner)
     python dev/studio/studio.py hook-session              # tiny offline status for the Claude Code SessionStart hook
 
@@ -212,27 +214,48 @@ def print_conflicts(mine, hits, shared):
     return True
 
 
-def plugin_status():
-    """Skills come from the LihFolk plugin, cached per version: warn when this clone has a newer one."""
-    want = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")).get("version")
+def plugin_status(update=True, quiet=False):
+    """Skills come from the LihFolk plugin, cached per version. When this clone has a newer version and the
+    plugin was installed from this clone, update it (routine, reversible: the old version stays in the cache)."""
     import shutil
+    say = (lambda *a: None) if quiet else print
+    want = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")).get("version")
     exe = shutil.which("claude")
     if not exe:
-        print(f"   Skills: claude not on PATH here; plugin version in repo {want}")
-        return
+        say(f"   Skills: claude not on PATH here; plugin version in repo {want}")
+        return "no-claude"
     try:
-        r = subprocess.run([exe, "plugin", "list", "--json"], capture_output=True, text=True, timeout=30)
+        r = subprocess.run([exe, "plugin", "list", "--json"], capture_output=True, text=True, timeout=60)
         mine = next((p for p in json.loads(r.stdout) if p.get("id", "").startswith("lihfolk@")), None)
     except (OSError, ValueError, subprocess.TimeoutExpired):
-        print("   Skills: couldn't read `claude plugin list --json`")
-        return
+        say("   Skills: couldn't read `claude plugin list --json`")
+        return "unknown"
     if not mine:
-        print(f"   ! Skills: LihFolk plugin not installed. claude plugin marketplace add \"{ROOT}\"; claude plugin install lihfolk@lihfolk")
-    elif mine.get("version") != want:
-        print(f"   ! Skills: installed plugin {mine.get('version')}, repo has {want}. Run: claude plugin marketplace update lihfolk; "
-              "claude plugin update lihfolk@lihfolk; then restart Claude Code")
-    else:
-        print(f"   Skills: LihFolk plugin {want} (current)")
+        say(f"   ! Skills: LihFolk plugin not installed. claude plugin marketplace add \"{ROOT}\"; claude plugin install lihfolk@lihfolk")
+        return "missing"
+    if mine.get("version") == want:
+        say(f"   Skills: LihFolk plugin {want} (current)")
+        return "current"
+    src = mine.get("readFromFolder") or ""
+    from_here = src and Path(src).resolve() == ROOT.resolve()
+    if not (update and from_here):
+        say(f"   ! Skills: installed plugin {mine.get('version')}, repo has {want}" +
+            ("" if from_here else f" (installed from {src or 'another marketplace'}, not this clone)") +
+            ". Run: python dev/studio/studio.py skills-update")
+        return "behind"
+    market = mine["id"].split("@", 1)[1]
+    for cmd in ([exe, "plugin", "marketplace", "update", market], [exe, "plugin", "update", mine["id"]]):
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        if out.returncode != 0:
+            say(f"   ! Skills: `{' '.join(cmd[1:])}` failed: {(out.stderr or out.stdout).strip()[:200]}")
+            return "failed"
+    say(f"   Skills: updated LihFolk plugin {mine.get('version')} -> {want}. Restart Claude Code to load the new skills.")
+    return "updated"
+
+
+def cmd_skills_update(argv):
+    state = plugin_status(update=True, quiet="--quiet" in argv)
+    return 0 if state in ("current", "updated", "no-claude") else 1
 
 
 # --------------------------------------------------------------------------- commands
@@ -552,6 +575,34 @@ def cmd_labels(argv):
     return 0
 
 
+DRILL = [
+    ("[drill] D1 owner: harmless file + handoff", "username34577", "studio/drill/username34577.md (new file, one line)"),
+    ("[drill] D2 djacheta: harmless file + handoff", "djacheta", "studio/drill/djacheta.md (new file, one line)"),
+    ("[drill] D3 race: both claim at the same moment", "either (first claim wins)", "none: claim test only, release after"),
+    ("[drill] D4 shared file: both edit the same line", "both, one branch each", "studio/drill/shared.md line 3"),
+]
+
+
+def cmd_drill(argv):
+    """Create the two-developer integration drill issues (studio/INTEGRATION_TEST.md). Harmless: every file it
+    asks for lives under studio/drill/, removed by the cleanup PR at the end."""
+    if not argv or argv[0] != "setup":
+        raise SystemExit("usage: studio.py drill setup")
+    existing = {i["title"] for i in open_issues()}
+    for title, who, files in DRILL:
+        if title in existing:
+            print(f"exists: {title}")
+            continue
+        body = (f"### Summary\n\nIntegration drill step (studio/INTEGRATION_TEST.md). No game code.\n\n### Assigned developer\n\n{who}\n\n"
+                f"### Files and systems\n\n{files}\n\n### Dependencies\n\nNone\n\n### Acceptance criteria\n\n"
+                "- [ ] Done exactly as studio/INTEGRATION_TEST.md says, results posted as a comment\n\n### Testing requirements\n\n"
+                "- [ ] `python dev/studio/checks.py all` passes\n\n### Branch\n\ntask/<number>-<slug>\n")
+        issue = gh(f"repos/{repo()}/issues", "POST", {"title": title, "body": body,
+                   "labels": ["type:infra", "priority:P2", "status:ready", "area:studio-knowledge"]})
+        print(f"created #{issue['number']}: {title}")
+    return 0
+
+
 def cmd_hook_session(argv):
     """Offline and fast (SessionStart hook): never fetches, never writes."""
     try:
@@ -571,7 +622,7 @@ def cmd_hook_session(argv):
     return 0
 
 
-COMMANDS = {"start": cmd_start, "tasks": cmd_tasks, "claim": cmd_claim, "release": cmd_release, "branch": cmd_branch, "conflicts": cmd_conflicts,
+COMMANDS = {"drill": cmd_drill, "skills-update": cmd_skills_update, "start": cmd_start, "tasks": cmd_tasks, "claim": cmd_claim, "release": cmd_release, "branch": cmd_branch, "conflicts": cmd_conflicts,
             "status": cmd_status, "new": cmd_new, "handoff": cmd_handoff, "end": cmd_end, "labels": cmd_labels,
             "hook-session": cmd_hook_session}
 

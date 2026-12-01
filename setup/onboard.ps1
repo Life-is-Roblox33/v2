@@ -102,7 +102,11 @@ function Get-VerifiedGithubAsset([string]$Repo, [string]$Tag, [string]$AssetName
     if (-not $asset) { throw "no matching asset in $Repo $Tag" }
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
     $file = Join-Path $OutDir $asset.name
-    Invoke-WebRequest -ErrorAction Stop -UseBasicParsing -Headers @{ "User-Agent" = "v2-studio-onboarding" } -Uri $asset.browser_download_url -OutFile $file
+    # GitHub's release CDN occasionally answers with a transient error (seen: HTTP 618 "jwt:expired"): retry.
+    for ($try = 1; $try -le 4; $try++) {
+        try { Invoke-WebRequest -ErrorAction Stop -UseBasicParsing -Headers @{ "User-Agent" = "v2-studio-onboarding" } -Uri $asset.browser_download_url -OutFile $file; break }
+        catch { if ($try -eq 4) { throw }; Write-Host "download failed ($($_.Exception.Message)), retry $try of 3" -ForegroundColor Yellow; Start-Sleep -Seconds (5 * $try) }
+    }
     $actual = (Get-FileHash -Algorithm SHA256 -Path $file).Hash.ToLowerInvariant()
     $expected = ""
     if ($asset.PSObject.Properties.Name -contains "digest" -and $asset.digest) { $expected = ($asset.digest -replace '^sha256:', '').ToLowerInvariant() }
@@ -269,7 +273,15 @@ if ($rokit) {
             # -Yes means the person already accepted the tools pinned in rokit.toml (reviewed in git), so Rokit's
             # per-tool trust prompt is skipped only then.
             $rokitArgs = @("install"); if ($Yes) { $rokitArgs += "--no-trust-check" }
-            Push-Location $RepoPath; try { & $rokit @rokitArgs } finally { Pop-Location }
+            Push-Location $RepoPath
+            try {
+                for ($try = 1; $try -le 3; $try++) {  # Rokit downloads from GitHub too; retry transient failures
+                    & $rokit @rokitArgs
+                    if ($LASTEXITCODE -eq 0) { break }
+                    Write-Host "rokit install failed (exit $LASTEXITCODE), retry $try of 2" -ForegroundColor Yellow
+                    Start-Sleep -Seconds (10 * $try)
+                }
+            } finally { Pop-Location }
             Update-SessionPath
         }
     }
@@ -382,6 +394,7 @@ if (-not $SkipTests -and $py -and (Test-Path (Join-Path $RepoPath "dev\studio\ch
             "claim race test" = @("dev/studio/test_claim_race.py")
             "two-developer test" = @("dev/studio/test_collab.py")
             "read-only test" = @("dev/studio/test_readonly.py")
+            "skills update test" = @("dev/studio/test_skills_update.py")
             "rbxtest self-test" = @("dev/rbxtest/test_rbxtest.py")
             "research hook self-test" = @("research/Roblox Game Research/_tools/test_research_index.py")
             "lint gate" = @("dev/lint/lint.py")

@@ -19,6 +19,7 @@ Keep this page short (CI fails above 150 lines). Facts only, each with where it 
 | Branch protection on main | **Not enabled** (waiting for owner approval; see DECISIONS D-004) | `GET .../branches/main/protection` → 404 |
 | Issues | **Disabled**: owner must enable (Settings → General → Features → Issues); task labels already created (28) | `has_issues: false`; settings writes blocked for cloud sessions |
 | CI | Vault checks, Game checks (compile + lint gate), Studio checks (docs, ownership, secrets, Lune, research hook tests, Windows onboarding dry run) | `.github/workflows/` |
+| Milestone: two PCs as one studio | **Not demonstrated yet**: run studio/INTEGRATION_TEST.md after djacheta's onboarding | - |
 | Validation | Adversarial review + verified/untested matrix | `reviews/2026-12-01-collaboration-infrastructure-adversarial-review.md` |
 | Obsidian Git | Vault root = whole repo; auto-commits every 10 min to the checked-out branch. Guard hooks now keep source off main; separate sync clone waits for approval | studio/OBSIDIAN_SYNC.md |
 

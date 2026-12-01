@@ -36,7 +36,8 @@ jobs:
         run: |
           $r = Get-Content -Raw .studio-local\onboarding-report.json | ConvertFrom-Json
           $must = @("Rokit", "rojo", "selene", "stylua", "luau-lsp", "lune", "Luau compiler", "Claude Code", "Skill roblox-vfx",
-                    "LihFolk plugin source", "Test: studio checks", "Test: studio tool tests", "Test: rbxtest self-test",
+                    "LihFolk plugin source", "Test: studio checks", "Test: studio tool tests", "Test: claim race test",
+                    "Test: two-developer test", "Test: read-only test", "Test: skills update test", "Test: rbxtest self-test",
                     "Test: research hook self-test", "Test: lint gate", "Test: lune games/grow-a-monster/tests/run.luau")
           $bad = 0
           foreach ($m in $must) {

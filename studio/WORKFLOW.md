@@ -59,6 +59,14 @@ Residual risk: GitHub may serve a comment list a moment stale right after a writ
 11. **Human review required** before merge for architecture, security, destructive, permission, paid-service or publishing changes (`needs-owner-approval` label). Routine changes: the other developer reviews; the owner may merge.
 12. **Attribution**: commits use your own git identity (`git config user.name/email`); Claude adds its `Co-Authored-By` trailer. Never commit as the other developer.
 
+## Skills stay in sync automatically
+
+Skills, commands, agents and the Luau hook come from the LihFolk plugin, installed from your own clone and **cached per version**. Rules:
+- A PR that changes `skills/`, `agents/`, `commands/` or `hooks/` bumps `.claude-plugin/plugin.json` (CI `plugin-version` fails otherwise).
+- After `git pull`, the `post-merge` hook runs `studio.py skills-update`, which updates the installed plugin when the version went up (only if it was installed from this clone). `studio.py start` does the same check. Restart Claude Code to load the new skills.
+- Manual fallback: `python dev/studio/studio.py skills-update`.
+Verified end to end with the real Claude CLI: `dev/studio/test_skills_update.py`.
+
 ## Local guard hooks (installed by onboarding)
 
 `git config core.hooksPath dev/git-hooks` (`setup/onboard.ps1` sets it):
@@ -66,6 +74,7 @@ Residual risk: GitHub may serve a comment list a moment stale right after a writ
 | Hook | Refuses |
 |---|---|
 | `pre-commit` | Commits on `main`/`master` that touch anything outside the notes paths (`ownership.json` → `knowledge_paths`); staged secrets and credential files; place files and oversized binaries |
+| `post-merge` | Nothing: after a pull that changed the plugin version it updates your installed skills |
 | `pre-push` | Force (non-fast-forward) pushes to any branch; deleting `main`; pushes to `main` containing non-notes files; pushed commits that add secrets |
 
 Notes-only pushes to `main` stay allowed so the existing Obsidian Git sync and phone access keep working (see [OBSIDIAN_SYNC](OBSIDIAN_SYNC.md)). `STUDIO_GUARD=off` disables the hooks for one command: owner-approved emergencies only.

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Studio: after a pull/merge that changed the LihFolk plugin version, update the installed plugin so this
+# developer's Claude gets the other developer's new or changed skills (cached per version; see studio/WORKFLOW.md).
+# Never blocks or fails the merge.
+. "$(git rev-parse --show-toplevel)/dev/git-hooks/_lib.sh"
+[ "${STUDIO_GUARD:-on}" = "off" ] && exit 0
+git diff --quiet ORIG_HEAD HEAD -- .claude-plugin/plugin.json 2>/dev/null && exit 0
+PY=$(find_python) || exit 0
+say "plugin version changed: updating your installed LihFolk skills..."
+"$PY" "$ROOT/dev/studio/studio.py" skills-update >&2 || say "skills update didn't finish: run  python dev/studio/studio.py skills-update"
+exit 0
