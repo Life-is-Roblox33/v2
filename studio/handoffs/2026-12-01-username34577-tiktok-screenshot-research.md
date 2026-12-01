@@ -31,6 +31,7 @@ Part 1: analyse 19 phone screenshots of Roblox-dev TikTok posts and merge the fi
 3. Owner decisions: the proposal to add "no real logos or trademarked designs" to the `roblox-asset-import` audit step (in the batch note's *Actionable knowledge*); post URLs for the three creators, if wanted.
 
 ## Watch out
+- Plugin bumped to 2.5.2 (skill `game-research` changed). After merge, both developers run `claude plugin update lihfolk@lihfolk` (or `studio.py start`, which warns when the installed plugin is older) so their Claude gets section D and `/research-screenshots`.
 - Shared areas touched: `research/**`, `LihFolk Vault V2/**` (two labelled lines), `skills/game-research`, and infra (`CLAUDE.md`, `.claude/commands/`, CI). Owner approval is required (`needs-owner-approval`).
 - No design decision was made, so there is no `Reference Log.md` row.
 - `upload_batch.py` fingerprints only what Claude passes to it. The privacy rule (no row for personal screenshots) is in the command and skill, not enforced by code.
