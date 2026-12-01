@@ -8,6 +8,7 @@ description: 'Build or update a game''s style spec (look, palette, UI, VFX, soun
 Template: `games/_templates/STYLE-SPEC.md` → `games/<game>/STYLE-SPEC.md`. One per game. Don't choose the style yourself: the owner decides; your job is to make the choices concrete and testable.
 
 ## Loop
+0. **Read `research/Visual Playbook.md`** and run `research_index.py --consult "<the game's look>"`. Offer what we learned as options, labelled with their status; never copy a reference's assets or exact designs.
 1. **Start from the owner's words.** Ask for 1–3 games, films or images they like and one sentence on the feeling. Fill section 1 only from what they said.
 2. **Ask in small rounds** (max 4 questions per round, multiple choice where possible): shape language, palette mood, UI style, sound mood, detail level, mobile priority. Offer 2–3 concrete options per question, described in words (and, if the owner wants, concept images they generate or approve).
 3. **Write it down after each round** in the spec, marked Draft. Show only what changed.

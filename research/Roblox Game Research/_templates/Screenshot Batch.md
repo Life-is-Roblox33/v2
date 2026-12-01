@@ -22,6 +22,7 @@ Screenshots uploaded in a Claude chat on {{date}}. **The images are not in this 
 
 ## Actionable knowledge
 <!-- | Finding | Status (Verified / Partially verified / Unverified) | Where it went | Skill change? | -->
+<!-- Each technique also goes into [[Visual Playbook]] (one row per technique; add evidence to an existing row). -->
 <!-- Only Verified findings may be proposed for a production skill, through a PR the owner approves. -->
 
 ## Open questions

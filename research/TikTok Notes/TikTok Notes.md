@@ -31,6 +31,8 @@ Full list with status for all 80: [[favorites-2026-11-20]]. New notes:
 - [[market-signals-and-niches]] — co-play, 18+ DevEx, open niches, whales (several)
 - [[ui-plugins-autoscale-emitter]] — AutoScale Lite, 2D Emitter (@uglyydev)
 
+Techniques learned from all screenshot batches: [[Visual Playbook]].
+
 ## Screenshot batch 2026-12-01 (19 phone screenshots, no URLs)
 Full list with fingerprints and duplicates: [[screenshots-2026-12-01]]. The images stay in the local media intake, not in this repo.
 - [[creator-jodietess]]: 3D asset showcases. A three-step weapon-skin rarity ladder on one mesh, an element-swap sword kit, a shared theme vocabulary, a toon-outline style, and IP risks (real police marks, designer-bag replicas).
