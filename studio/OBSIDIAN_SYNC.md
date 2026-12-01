@@ -20,7 +20,7 @@ With two developers and task branches, the risks are: notes sync pushes half-fin
 ## Strategy
 
 **Phase 1: guard hooks (in place once `setup/onboard.ps1` runs; no change to Obsidian itself).**
-`dev/git-hooks/pre-commit` refuses commits on `main` that touch anything outside the notes paths (`studio/ownership.json` → `knowledge_paths`: vault/research/learning markdown and images, handoffs, PROJECT_STATE, DECISIONS; never `_tools/`, scripts or Luau). `pre-push` refuses pushes to `main` containing non-notes files and all force pushes. Notes-only commits and pushes to `main` keep working, so desktop and phone sync are unchanged.
+`dev/git-hooks/pre-commit` refuses commits on `main` that touch anything outside the notes paths (`studio/ownership.json` → `knowledge_paths`: vault/research/learning markdown and images; never `_tools/`, scripts, Luau, or `studio/` (agents read it as instructions, so it goes through review)). `pre-push` refuses pushes to `main` containing non-notes files and all force pushes. Notes-only commits and pushes to `main` keep working, so desktop and phone sync are unchanged.
 What you'll see: if code is dirty in the clone Obsidian syncs while it's on `main`, the 10-minute backup fails with a `studio-guard` message instead of pushing the code. Move that code to a task branch (`python dev/studio/studio.py branch <issue>`).
 Hooks don't run on the phone (isomorphic-git), so the phone can still push anything; in practice the phone only edits notes. GitHub branch protection (D-004) is the server-side backstop.
 

@@ -1,0 +1,59 @@
+name: Onboarding install (Windows)
+
+# Runs the real install path of setup/onboard.ps1 (-Install -Yes) on a clean Windows runner: verified Rokit and Luau
+# downloads, rokit install of the pinned tools, Claude Code from npm, the pinned external skill (with its licence),
+# the LihFolk plugin from this clone, then the repo's own tests on Windows (lint gate, Lune, studio tests).
+# Not covered here (needs a person or a desktop): GitHub/Claude sign-in, Roblox Studio, MCP, Rojo plugin, Blender.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "setup/**"
+      - "rokit.toml"
+      - "studio/external-skills.json"
+      - ".github/workflows/onboarding-install.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: onboard.ps1 -Install -Yes (non-interactive)
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File setup\onboard.ps1 -Install -Yes -NonInteractive -SkipStudio
+          Write-Host "exit code $LASTEXITCODE"
+          Get-Content .studio-local\onboarding-report.md
+      - name: Required items installed and tests passing
+        shell: powershell
+        run: |
+          $r = Get-Content -Raw .studio-local\onboarding-report.json | ConvertFrom-Json
+          $must = @("Rokit", "rojo", "selene", "stylua", "luau-lsp", "lune", "Luau compiler", "Claude Code", "Skill roblox-vfx",
+                    "LihFolk plugin source", "Test: studio checks", "Test: studio tool tests", "Test: rbxtest self-test",
+                    "Test: research hook self-test", "Test: lint gate", "Test: lune games/grow-a-monster/tests/run.luau")
+          $bad = 0
+          foreach ($m in $must) {
+            $row = @($r.results | Where-Object { $_.Item -eq $m }) | Select-Object -First 1
+            if (-not $row) { Write-Host "::error::$m missing from report"; $bad++; continue }
+            if ($row.Status -notin @("OK", "FIXED", "INSTALLED")) { Write-Host "::error::$m is $($row.Status): $($row.Detail)"; $bad++ }
+            else { Write-Host "ok  $m  $($row.Status)  $($row.Detail)" }
+          }
+          $lic = Join-Path $env:USERPROFILE ".claude\skills\roblox-vfx\LICENSE.txt"
+          if (-not (Test-Path $lic)) { Write-Host "::error::external skill installed without its licence file"; $bad++ } else { Write-Host "ok  licence file kept" }
+          @($r.results | Where-Object { $_.Status -eq "FAIL" }) | ForEach-Object { Write-Host "::error::$($_.Item): $($_.Detail)"; $bad++ }
+          if (git status --porcelain) { git status --porcelain; Write-Host "::error::onboarding changed tracked files"; $bad++ }
+          exit $bad
+      - name: Rerun is idempotent (nothing left to install)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File setup\onboard.ps1 -Install -Yes -NonInteractive -SkipStudio -SkipTests | Out-Null
+          $r = Get-Content -Raw .studio-local\onboarding-report.json | ConvertFrom-Json
+          $again = @($r.results | Where-Object { $_.Status -in @("INSTALLED", "FAIL") })
+          $again | ForEach-Object { Write-Host "::error::second run: $($_.Item) $($_.Status) $($_.Detail)" }
+          exit $again.Count

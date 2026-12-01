@@ -66,13 +66,13 @@
     }
   ],
   "knowledge_paths": {
-    "_doc": "Paths an automatic notes sync (Obsidian Git) may commit and push. Everything else is source and goes through a task branch and pull request.",
+    "_doc": "Paths an automatic notes sync (Obsidian Git) may commit and push straight to main. Everything else goes through a task branch and pull request, including studio/ (agents read it as instructions, so it is reviewed).",
     "include": [
       "LihFolk Vault V2/**/*.md", "LihFolk Vault V2/**/*.canvas", "LihFolk Vault V2/**/*.png", "LihFolk Vault V2/**/*.jpg",
       "LihFolk Vault V2/**/*.webp", "LihFolk Vault V2/.obsidian/*.json", "LihFolk Vault V2/.obsidian/snippets/**",
       "research/**/*.md", "research/**/*.canvas", "research/**/*.png", "research/**/*.jpg", "research/**/*.jpeg",
       "research/**/*.webp", "research/**/*.gif", "research/**/*.mp4", "research/**/*.mov", "research/**/*.json",
-      "learning/**/*.md", "studio/handoffs/**/*.md", "studio/PROJECT_STATE.md", "studio/DECISIONS.md"
+      "learning/**/*.md"
     ],
     "exclude": ["**/_tools/**", "**/*.py", "**/*.ps1", "**/*.sh", "**/*.luau", "**/*.lua"]
   }

@@ -8,7 +8,9 @@
 #
 # Rules: changes reach main only through a pull request with 1 approving review (code owners for infra paths),
 # the always-on CI checks must pass, conversations resolved, no force pushes, no deletion.
-param([switch]$Apply, [switch]$IncludeAdmins, [switch]$Remove, [string]$Repo = "Life-is-Roblox33/v2")
+#   ... -Apply -TaskBranches     # also add a ruleset that blocks force pushes on task/** branches (someone running
+#                                 git push --force --no-verify can't overwrite the other developer's branch)
+param([switch]$Apply, [switch]$IncludeAdmins, [switch]$Remove, [switch]$TaskBranches, [string]$Repo = "Life-is-Roblox33/v2")
 
 $checks = @("checks", "studio")  # job names of always-running workflows (vault-checks.yml, studio-checks.yml).
 # game-checks.yml only runs when games/ or dev/ change, so it can't be required without blocking other PRs.
@@ -39,5 +41,17 @@ Set-Content -Path $tmp -Value $json -Encoding ASCII
 & gh api -X PUT "repos/$Repo/branches/main/protection" -H "Accept: application/vnd.github+json" --input $tmp.FullName
 $code = $LASTEXITCODE
 Remove-Item $tmp
+if ($code -eq 0 -and $TaskBranches) {
+    $rs = [ordered]@{
+        name = "task branches: no force push"; target = "branch"; enforcement = "active"
+        conditions = [ordered]@{ ref_name = [ordered]@{ include = @("refs/heads/task/**"); exclude = @() } }
+        rules = @(@{ type = "non_fast_forward" })
+    }
+    $tmp2 = New-TemporaryFile
+    Set-Content -Path $tmp2 -Value ($rs | ConvertTo-Json -Depth 6) -Encoding ASCII
+    & gh api -X POST "repos/$Repo/rulesets" --input $tmp2.FullName
+    $code = $LASTEXITCODE
+    Remove-Item $tmp2
+}
 if ($code -eq 0) { Write-Host "Branch protection applied." -ForegroundColor Green } else { Write-Host "Failed (exit $code). Nothing else changed." -ForegroundColor Red }
 exit $code

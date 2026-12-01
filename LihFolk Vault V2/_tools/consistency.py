@@ -175,8 +175,12 @@ def main():
     out += ["", "## Stale stamps", "", "| Note | Line | Stamp | Months old |", "|---|---:|---|---:|"]
     out += [f"| {r} | {l} | {s} | {a} |" for r, l, s, a in stale]
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
-    with open(REPORT, "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(out) + "\n")
+    text = "\n".join(out) + "\n"
+    undated = lambda t: re.sub(r"(consistency\.py` on )\d{4}-\d{2}-\d{2}", r"\1DATE", t)  # noqa: E731
+    old = open(REPORT, encoding="utf-8").read() if os.path.exists(REPORT) else None
+    if old is None or undated(old) != undated(text):  # a new date alone is not a change (no daily churn in git)
+        with open(REPORT, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
     print(out[2])
     for n, r, l, v, s in conflicts:
         print(f"  {n}: {r}:{l} says {v}: {s[:120]}")

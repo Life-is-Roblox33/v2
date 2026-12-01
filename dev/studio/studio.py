@@ -4,6 +4,7 @@
     python dev/studio/studio.py start [--no-fetch]        # START checklist: identity, local changes, fetch, tasks, conflicts
     python dev/studio/studio.py tasks [--all]             # open tasks: ready, in progress (who, areas), blocked, review
     python dev/studio/studio.py claim <issue>             # assign yourself, mark in progress, create/switch the task branch
+    python dev/studio/studio.py release <issue> [--for <login>]   # give a task back (owner: release an abandoned one)
     python dev/studio/studio.py branch <issue>            # create/switch task/<issue>-<slug> from origin/main (clean tree only)
     python dev/studio/studio.py conflicts [<file>...]     # your changes vs other developers' active tasks and open PRs
     python dev/studio/studio.py status <issue> <ready|in-progress|blocked|review|done> [--note "..."]
@@ -170,7 +171,10 @@ def conflict_report(my_login, my_files=None, my_issue=None):
             continue
         for a in set(areas_of(i)) & set(mine):
             hits.append((a, f"#{i['number']} {i['title']} ({', '.join(who)}, {status_of(i)})"))
+    issues_by_n = {i["number"]: i for i in open_issues()}
+    pr_branches = set()
     for p in open_prs():
+        pr_branches.add(p["head"]["ref"])
         if p["user"]["login"] == my_login:
             continue
         files = pr_files(p["number"])
@@ -179,6 +183,22 @@ def conflict_report(my_login, my_files=None, my_issue=None):
         for a in p_areas & set(mine):
             extra = f"; same files: {', '.join(overlap[:5])}" if overlap else ""
             hits.append((a, f"PR #{p['number']} {p['title']} ({p['user']['login']}){extra}"))
+    # Pushed task branches without a PR yet (after the last fetch): work in progress that issues don't show.
+    for ref in git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/task/", check=False).splitlines():
+        branch = ref[len("origin/"):]
+        m = BRANCH_RE.match(branch)
+        if not m or branch in pr_branches or branch == current_branch():
+            continue
+        issue = issues_by_n.get(int(m.group(1)))
+        who = [a["login"] for a in (issue or {}).get("assignees", [])]
+        if my_login in who:
+            continue
+        files = [f for f in git("diff", "--name-only", f"origin/main...{ref}", check=False).splitlines() if f]
+        overlap = sorted(set(files) & set(my_files or []))
+        b_areas = {(checks.area_of(f, own) or {"id": "(none)"})["id"] for f in files}
+        for a in b_areas & set(mine):
+            extra = f"; same files: {', '.join(overlap[:5])}" if overlap else ""
+            hits.append((a, f"branch {branch} ({', '.join(who) or 'owner unknown'}, pushed, no PR yet){extra}"))
     return mine, hits, shared
 
 
@@ -192,12 +212,35 @@ def print_conflicts(mine, hits, shared):
     return True
 
 
+def plugin_status():
+    """Skills come from the LihFolk plugin, cached per version: warn when this clone has a newer one."""
+    want = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")).get("version")
+    import shutil
+    exe = shutil.which("claude")
+    if not exe:
+        print(f"   Skills: claude not on PATH here; plugin version in repo {want}")
+        return
+    try:
+        r = subprocess.run([exe, "plugin", "list", "--json"], capture_output=True, text=True, timeout=30)
+        mine = next((p for p in json.loads(r.stdout) if p.get("id", "").startswith("lihfolk@")), None)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        print("   Skills: couldn't read `claude plugin list --json`")
+        return
+    if not mine:
+        print(f"   ! Skills: LihFolk plugin not installed. claude plugin marketplace add \"{ROOT}\"; claude plugin install lihfolk@lihfolk")
+    elif mine.get("version") != want:
+        print(f"   ! Skills: installed plugin {mine.get('version')}, repo has {want}. Run: claude plugin marketplace update lihfolk; "
+              "claude plugin update lihfolk@lihfolk; then restart Claude Code")
+    else:
+        print(f"   Skills: LihFolk plugin {want} (current)")
+
+
 # --------------------------------------------------------------------------- commands
 def cmd_start(argv):
     print("== START ==")
     login = me()
     name, email = git("config", "user.name", check=False), git("config", "user.email", check=False)
-    devs = checks.load_ownership()["developers"]
+    devs = load_developers()
     print(f"1. Developer: {login} ({devs.get(login, {}).get('role', 'NOT IN studio/ownership.json')}); git author: {name or '?'} <{email or '?'}>")
     if not name or not email:
         print("   ! set your own git identity: git config --global user.name ...; git config --global user.email ...")
@@ -221,6 +264,7 @@ def cmd_start(argv):
     hand = sorted((ROOT / "studio" / "handoffs").glob("2*.md"))[-3:]
     for h in hand:
         print(f"     recent handoff: studio/handoffs/{h.name}")
+    plugin_status()
     print("5. Tasks:")
     issues = open_issues()
     mine = [i for i in issues if login in [a["login"] for a in i.get("assignees", [])]]
@@ -296,11 +340,39 @@ def cmd_branch(argv, issue=None):
     return 0
 
 
+CLAIM_RE = re.compile(r"<!-- studio-(claim|release):([A-Za-z0-9-]+) -->")
+
+
+def load_developers():
+    return checks.load_ownership()["developers"]
+
+
+def claim_holder(n):
+    """Who holds issue n according to its comment stream. Comments are ordered by id (GitHub ids only grow), so
+    every developer computes the same answer. Only studio developers count, and only for themselves (the owner may
+    also release for someone): anyone can comment on a public repo, so markers alone prove nothing."""
+    devs = load_developers()
+    owners = {d for d, v in devs.items() if v.get("role") == "owner"}
+    holder = None
+    for c in sorted(gh_pages(f"repos/{repo()}/issues/{n}/comments"), key=lambda c: c["id"]):
+        author = (c.get("user") or {}).get("login")
+        for kind, who in CLAIM_RE.findall(c.get("body") or ""):
+            if who not in devs or (author != who and not (kind == "release" and author in owners)):
+                continue
+            if kind == "claim" and holder is None:
+                holder = who
+            elif kind == "release" and who == holder:
+                holder = None
+    return holder
+
+
 def cmd_claim(argv):
     if not argv:
-        raise SystemExit("usage: studio.py claim <issue>")
+        raise SystemExit("usage: studio.py claim <issue> [--ack-conflict]")
     n = int(argv[0].lstrip("#"))
     login = me()
+    if login not in load_developers():
+        raise SystemExit(f"refused: {login} is not a studio developer in studio/ownership.json")
     issue = gh(f"repos/{repo()}/issues/{n}")
     if "pull_request" in issue:
         raise SystemExit(f"#{n} is a pull request, not a task")
@@ -309,6 +381,9 @@ def cmd_claim(argv):
     holders = [a["login"] for a in issue.get("assignees", [])]
     if holders and login not in holders:
         raise SystemExit(f"refused: #{n} is assigned to {', '.join(holders)}. Ask them (comment on the issue) before taking it over.")
+    current = claim_holder(n)
+    if current and current != login:
+        raise SystemExit(f"refused: #{n} is claimed by {current}. Ask them to release it (studio.py release {n}).")
     open_deps = []
     for d in dependencies(issue):
         dep = gh(f"repos/{repo()}/issues/{d}", check=False)
@@ -324,12 +399,45 @@ def cmd_claim(argv):
                          "then rerun with --ack-conflict.")
     if dirty():
         raise SystemExit("error: commit or stash your local changes first; nothing was claimed.")
-    gh(f"repos/{repo()}/issues/{n}/assignees", "POST", {"assignees": [login]})
     branch = task_branch(issue)
-    set_status(n, "in-progress", f"Claimed by {login}. Branch: `{branch}`." +
-               (f" Overlap acknowledged: {'; '.join(w for _, w in hits)}." if hits else ""), issue)
+    if current != login:
+        # Take a ticket, then read the queue back: the first live claim wins, whoever was faster at writing.
+        note = f"Claimed by {login}. Branch: `{branch}`." + (f" Overlap acknowledged: {'; '.join(w for _, w in hits)}." if hits else "")
+        mine_c = gh(f"repos/{repo()}/issues/{n}/comments", "POST",
+                    {"body": f"<!-- studio-claim:{login} -->\n{note}\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_"})
+        winner = claim_holder(n)
+        if winner != login:
+            gh(f"repos/{repo()}/issues/comments/{mine_c['id']}", "DELETE", check=False)
+            raise SystemExit(f"refused: {winner} claimed #{n} a moment before you. Nothing was changed on your side.")
+    gh(f"repos/{repo()}/issues/{n}/assignees", "POST", {"assignees": [login]})
+    set_status(n, "in-progress", None, gh(f"repos/{repo()}/issues/{n}"))
     print(f"claimed #{n}: {issue['title']}")
     return cmd_branch([str(n)], issue)
+
+
+def cmd_release(argv):
+    """Give a task back (status:ready, no assignee). The owner may release an abandoned task: --for <login>."""
+    if not argv:
+        raise SystemExit("usage: studio.py release <issue> [--for <login>] [--note ...]")
+    n = int(argv[0].lstrip("#"))
+    login = me()
+    target = argv[argv.index("--for") + 1] if "--for" in argv else login
+    if target != login and load_developers().get(login, {}).get("role") != "owner":
+        raise SystemExit("refused: only the owner can release someone else's task")
+    holder = claim_holder(n)
+    issue = gh(f"repos/{repo()}/issues/{n}")
+    assignees = [a["login"] for a in issue.get("assignees", [])]
+    if holder != target and target not in assignees:
+        raise SystemExit(f"refused: #{n} is not held by {target} (holder: {holder or 'nobody'})")
+    note = argv[argv.index("--note") + 1] if "--note" in argv else ""
+    gh(f"repos/{repo()}/issues/{n}/comments", "POST",
+       {"body": f"<!-- studio-release:{target} -->\nReleased{'' if target == login else ' for ' + target} by {login}. {note}"
+                "\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_"})
+    if target in assignees:
+        gh(f"repos/{repo()}/issues/{n}/assignees", "DELETE", {"assignees": [target]})
+    set_status(n, "ready", None, gh(f"repos/{repo()}/issues/{n}"))
+    print(f"released #{n} ({target})")
+    return 0
 
 
 def cmd_status(argv):
@@ -452,6 +560,9 @@ def cmd_hook_session(argv):
         m = BRANCH_RE.match(branch)
         msg = (f"Studio session: branch {branch}" + (f" (task #{m.group(1)})" if m else " (not a task branch)") +
                f", {len(d)} uncommitted file(s)" + (f", origin/main {behind} commit(s) ahead at last fetch" if behind and behind != "0" else "") +
+               ("" if git("config", "--get", "core.hooksPath", check=False) == "dev/git-hooks" else
+                ". WARNING: guard hooks are NOT active in this clone (main/force-push/secret protection off); ask the developer "
+                "before running `git config core.hooksPath dev/git-hooks` (setup/onboard.ps1 does it)") +
                ". Before changing anything run the START checklist: `python dev/studio/studio.py start` (or /studio-start). "
                "Shared state: studio/PROJECT_STATE.md. Never commit source to main; work on task/<issue>-<slug> branches.")
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": msg}}))
@@ -460,7 +571,7 @@ def cmd_hook_session(argv):
     return 0
 
 
-COMMANDS = {"start": cmd_start, "tasks": cmd_tasks, "claim": cmd_claim, "branch": cmd_branch, "conflicts": cmd_conflicts,
+COMMANDS = {"start": cmd_start, "tasks": cmd_tasks, "claim": cmd_claim, "release": cmd_release, "branch": cmd_branch, "conflicts": cmd_conflicts,
             "status": cmd_status, "new": cmd_new, "handoff": cmd_handoff, "end": cmd_end, "labels": cmd_labels,
             "hook-session": cmd_hook_session}
 

@@ -30,6 +30,7 @@ Two developers (`username34577`, owner; `djacheta`), each with their own Windows
 | Files, assets, LFS, repo size | [ASSET_POLICY](ASSET_POLICY.md) | |
 | Obsidian Git sync | [OBSIDIAN_SYNC](OBSIDIAN_SYNC.md) | |
 | Accounts, secrets, licences | [SECURITY](SECURITY.md) | |
+| Private repo for the commercial game (proposal) | [PRIVATE_REPO_ARCHITECTURE](PRIVATE_REPO_ARCHITECTURE.md) | Owner decision |
 
 ## Session lifecycle (every Claude session, both developers)
 

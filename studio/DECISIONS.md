@@ -56,7 +56,7 @@ Format:
 - Status: **Proposed** (owner decision)
 - Context: the repo is public and a fork of a public repo. Game source, design docs, issues, handoffs and research are readable by anyone. GitHub does not let a fork of a public repo be made private.
 - Decision (proposed): keep the public LihFolk knowledge here; before commercial game code grows, move each commercial game into a new **private** repo in the organization (history can be carried over with `git subtree split`), or create a private non-fork copy of this repo. Nothing is changed until the owner decides.
-- Consequences: see studio/SECURITY.md and studio/ASSET_POLICY.md (repo split).
+- Consequences: see studio/PRIVATE_REPO_ARCHITECTURE.md (layout, plan, licensing), studio/SECURITY.md and studio/ASSET_POLICY.md.
 - Evidence: GitHub API `fork: true, visibility: public` (2026-12-01)
 
 ## D-006: Separate the Obsidian notes sync from source development

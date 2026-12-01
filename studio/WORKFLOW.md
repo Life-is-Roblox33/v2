@@ -29,9 +29,12 @@ python dev/studio/studio.py new "Add egg shop UI" --area game-grow-a-monster --p
 python dev/studio/studio.py claim 12                  # refuses if someone else holds it or works in the same area
 python dev/studio/studio.py conflicts                 # your changed files vs others' active tasks and open PRs
 python dev/studio/studio.py status 12 review --note "PR #34"
+python dev/studio/studio.py release 12                # give it back (owner: release 12 --for <login> for an abandoned task)
 ```
 
-The assignee and status label on GitHub are the lock. Local files are never used as locks.
+The lock lives on GitHub, never in local files. **How a claim works** (race-safe, tested by `dev/studio/test_claim_race.py`): `claim` checks the assignee, then posts a claim comment carrying a hidden `studio-claim:<login>` marker and reads the comments back. The earliest live marker (comment ids only grow) wins. The loser deletes its own marker and is refused before it assigns or labels anything. Only markers posted by a studio developer for themselves count (anyone can comment on a public repo); `release` posts a `studio-release` marker. With the old assign-only approach, 40/40 forced simultaneous claims ended with two holders; with tickets, 40/40 ended with exactly one.
+
+Residual risk: GitHub may serve a comment list a moment stale right after a write; in the worst case both see themselves first. That shows as two claim comments on the issue, and `studio.py start` lists the task under both developers, so resolve it by talking.
 
 ## Ownership and shared systems
 
@@ -77,6 +80,15 @@ powershell -ExecutionPolicy Bypass -File setup\github-protect-main.ps1 -Apply   
 ```
 
 It requires a PR with 1 approving review and the CI checks, blocks force pushes and deletion, and lets admins bypass (owner's notes sync) unless `-IncludeAdmins` is passed. Until then, the local hooks, CI and this procedure are the enforcement.
+
+## What the local guards can't stop (verified gaps)
+
+| Gap | Why | What closes it |
+|---|---|---|
+| `git push --force --no-verify` over another developer's branch | Local hooks are skippable by design | GitHub branch protection + task-branch ruleset (`github-protect-main.ps1 -Apply -TaskBranches`), owner approval |
+| Obsidian Git on a phone pushing anything | Mobile git runs no hooks | Branch protection on `main` (admins may bypass) |
+| A clone where onboarding never ran | Hooks are per clone (`core.hooksPath`) | The SessionStart hook warns that the guards are off |
+| Work that's only local on the other PC | Nobody can see it | Push the task branch early; `conflicts` scans pushed `origin/task/*` branches |
 
 ## CI (pull requests and pushes)
 

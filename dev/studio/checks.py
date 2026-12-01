@@ -9,6 +9,7 @@
     python dev/studio/checks.py pins                     # tool versions agree across rokit.toml, setup/tool-pins.json, CI
     python dev/studio/checks.py personal-paths           # no personal absolute paths in shared scripts and docs
     python dev/studio/checks.py secrets [--staged | --range A..B | --all]
+    python dev/studio/checks.py plugin-version --range BASE...HEAD    # skill/agent/command/hook changes bump the plugin version
     python dev/studio/checks.py large [--staged | --range A..B]        # place files, Blender backups, files over 20 MB
     python dev/studio/checks.py knowledge-only [--staged | --range A..B | <file>...]   # only notes paths (Obsidian sync)
 """
@@ -394,6 +395,30 @@ def cmd_large(argv):
     return problems
 
 
+# --------------------------------------------------------------------------- plugin version
+PLUGIN_PATHS = ["skills/**", "agents/**", "commands/**", "hooks/**", ".claude-plugin/marketplace.json"]
+
+
+def plugin_version_at(ref):
+    out = subprocess.run(["git", "show", f"{ref}:.claude-plugin/plugin.json"], cwd=ROOT, capture_output=True, text=True)
+    return json.loads(out.stdout).get("version") if out.returncode == 0 else None
+
+
+def cmd_plugin_version(argv):
+    """Installed plugins are cached per version: a skill change without a version bump never reaches the other
+    developer's Claude (`claude plugin update` says 'already at the latest version')."""
+    if "--range" not in argv:
+        return ["usage: checks.py plugin-version --range BASE...HEAD"]
+    rng = argv[argv.index("--range") + 1]
+    base, head = re.split(r"\.\.\.?", rng, maxsplit=1)
+    base = git("merge-base", base, head).strip() if "..." in rng else base
+    touched = [f for f in changed_files("range", f"{base}..{head}") if matches(f, PLUGIN_PATHS)]
+    if touched and plugin_version_at(base) == plugin_version_at(head):
+        return [f"plugin files changed ({', '.join(touched[:3])}{'...' if len(touched) > 3 else ''}) but .claude-plugin/plugin.json "
+                f"version is still {plugin_version_at(head)}: bump it, or the other developer's installed plugin never updates"]
+    return []
+
+
 # --------------------------------------------------------------------------- knowledge-only
 def cmd_knowledge_only(argv):
     if "--staged" in argv:
@@ -409,7 +434,7 @@ def cmd_knowledge_only(argv):
 
 # --------------------------------------------------------------------------- main
 COMMANDS = {"docs": cmd_docs, "skills": cmd_skills, "ownership": cmd_ownership, "area": cmd_area, "pins": cmd_pins,
-            "personal-paths": cmd_personal_paths, "secrets": cmd_secrets, "large": cmd_large, "knowledge-only": cmd_knowledge_only}
+            "personal-paths": cmd_personal_paths, "secrets": cmd_secrets, "large": cmd_large, "plugin-version": cmd_plugin_version, "knowledge-only": cmd_knowledge_only}
 ALL = ["docs", "skills", "ownership", "pins", "personal-paths", "large"]
 
 

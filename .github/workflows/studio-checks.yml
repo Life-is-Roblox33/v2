@@ -23,6 +23,12 @@ jobs:
         run: python dev/studio/checks.py all
       - name: Studio tool and git guard tests
         run: python dev/studio/test_studio.py
+      - name: Simultaneous task claims (race test against a fake GitHub)
+        run: python dev/studio/test_claim_race.py
+      - name: Two developers on one origin (overwrites, force pushes, Obsidian-style auto-commit)
+        run: python dev/studio/test_collab.py
+      - name: Session hooks and checks leave tracked files alone (read-only)
+        run: python dev/studio/test_readonly.py
       - name: Research hook self-test (no date churn, read-only mode)
         run: python "research/Roblox Game Research/_tools/test_research_index.py"
       - name: Secret scan (whole tree)
@@ -32,6 +38,7 @@ jobs:
         run: |
           python dev/studio/checks.py secrets --range "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
           python dev/studio/checks.py large --range "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+          python dev/studio/checks.py plugin-version --range "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
       - name: Notes-only rule for automatic sync branches (vault-sync/*)
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'vault-sync/')
         run: python dev/studio/checks.py knowledge-only --range "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"

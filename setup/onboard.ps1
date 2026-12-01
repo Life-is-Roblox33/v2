@@ -20,7 +20,8 @@ param(
     [switch]$CheckOnly,
     [switch]$NonInteractive,
     [switch]$SkipStudio,
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [switch]$WithBlender
 )
 
 # "Continue": in Windows PowerShell 5.1, "Stop" turns any stderr line of a native command (git, gh) into a terminating error.
@@ -107,7 +108,10 @@ function Get-VerifiedGithubAsset([string]$Repo, [string]$Tag, [string]$AssetName
     if ($asset.PSObject.Properties.Name -contains "digest" -and $asset.digest) { $expected = ($asset.digest -replace '^sha256:', '').ToLowerInvariant() }
     if (-not $expected) {
         Write-Host "GitHub publishes no digest for $($asset.name). SHA-256 of the download: $actual" -ForegroundColor Yellow
-        if (-not (Confirm-Step "Use it anyway (only if you trust $Repo)?")) { Remove-Item $file -Force; throw "unverified download refused" }
+        # Never accepted by -Yes or -NonInteractive: an unverified binary needs a person to say yes.
+        $ok = $false
+        if (-not $Yes -and -not $NonInteractive -and -not $CheckOnly) { $ok = ((Read-Host "Use it anyway (only if you trust $Repo)? [y/N]") -match '^(y|yes)$') }
+        if (-not $ok) { Remove-Item $file -Force; throw "unverified download refused" }
     } elseif ($expected -ne $actual) {
         Remove-Item $file -Force
         throw "SHA-256 mismatch for $($asset.name): expected $expected, got $actual (download deleted)"
@@ -140,7 +144,7 @@ if ($gh) {
     $login = (& $gh api user --jq .login 2>$null)
     if ($LASTEXITCODE -ne 0 -or -not $login) {
         $login = ""
-        if (-not $CheckOnly -and (Confirm-Step "Sign in to GitHub now with YOUR OWN account (gh auth login opens a browser)?")) {
+        if (-not $CheckOnly -and -not $NonInteractive -and (Confirm-Step "Sign in to GitHub now with YOUR OWN account (gh auth login opens a browser)?")) {
             & $gh auth login --hostname github.com --git-protocol https --web
             $login = (& $gh api user --jq .login 2>$null)
         }
@@ -260,9 +264,12 @@ if (-not $rokit -and $Install -and $pins) {
 }
 if ($rokit) {
     Add-Result "Rokit" "OK" (Get-FirstLine $rokit @("--version"))
-    if ((Test-Path (Join-Path $RepoPath "rokit.toml")) -and -not $CheckOnly -and -not $NonInteractive) {
+    if ((Test-Path (Join-Path $RepoPath "rokit.toml")) -and -not $CheckOnly -and (-not $NonInteractive -or $Yes)) {
         if (Confirm-Step "Run 'rokit install' in the repo (installs the versions pinned in rokit.toml; Rokit asks you to trust each tool)?") {
-            Push-Location $RepoPath; try { & $rokit install } finally { Pop-Location }
+            # -Yes means the person already accepted the tools pinned in rokit.toml (reviewed in git), so Rokit's
+            # per-tool trust prompt is skipped only then.
+            $rokitArgs = @("install"); if ($Yes) { $rokitArgs += "--no-trust-check" }
+            Push-Location $RepoPath; try { & $rokit @rokitArgs } finally { Pop-Location }
             Update-SessionPath
         }
     }
@@ -324,8 +331,8 @@ if (-not $SkipStudio) {
 # Blender (optional: modelling skills)
 $blender = Find-Exe "blender"
 if (-not $blender) { $b = Get-ChildItem "$env:ProgramFiles\Blender Foundation\*\blender.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1; if ($b) { $blender = $b.FullName } }
-if (-not $blender -and $Install) { if (Install-Winget "BlenderFoundation.Blender" "Blender (optional, for modelling skills)") { $b = Get-ChildItem "$env:ProgramFiles\Blender Foundation\*\blender.exe" -ErrorAction SilentlyContinue | Select-Object -First 1; if ($b) { $blender = $b.FullName } } }
-if ($blender) { Add-Result "Blender" "OK" $blender } else { Add-Result "Blender" "WARN" "not found (optional)" "Only needed for the Blender modelling skills: winget install BlenderFoundation.Blender" }
+if (-not $blender -and $Install -and $WithBlender) { if (Install-Winget "BlenderFoundation.Blender" "Blender (optional, for modelling skills)") { $b = Get-ChildItem "$env:ProgramFiles\Blender Foundation\*\blender.exe" -ErrorAction SilentlyContinue | Select-Object -First 1; if ($b) { $blender = $b.FullName } } }
+if ($blender) { Add-Result "Blender" "OK" $blender } else { Add-Result "Blender" "WARN" "not found (optional)" "Only needed for the Blender modelling skills: rerun with -Install -WithBlender" }
 
 # ------------------------------------------------------------------------------------------------ skills
 if ($claude -and (Test-Path (Join-Path $RepoPath ".claude-plugin\marketplace.json"))) {
@@ -345,14 +352,20 @@ if (Test-Path $extFile) {
     foreach ($s in (Get-Content -Raw $extFile | ConvertFrom-Json).skills) {
         $dest = Join-Path $env:USERPROFILE (".claude\skills\" + $s.name)
         if (Test-Path (Join-Path $dest "SKILL.md")) { Add-Result "Skill $($s.name)" "OK" $dest; continue }
-        if ($git -and (Confirm-Step "Install external skill '$($s.name)' from $($s.source) into $dest ? (licence: $($s.license))")) {
+        if ($git -and (Confirm-Step "Install external skill '$($s.name)' from $($s.source) at commit $($s.ref) into $dest ? (licence: $($s.license))")) {
             $src = Join-Path $env:LOCALAPPDATA ("v2-studio\" + $s.name + "-src")
-            if (Test-Path (Join-Path $src ".git")) { & $git -C $src pull --ff-only } else { & $git clone --depth 1 $s.source $src }
+            if (-not (Test-Path (Join-Path $src ".git"))) { & $git init -q $src; & $git -C $src remote add origin $s.source }
+            & $git -C $src fetch -q --depth 1 origin $s.ref
+            & $git -C $src checkout -q --detach FETCH_HEAD
+            $head = (& $git -C $src rev-parse HEAD)
             $inner = Get-ChildItem -Path $src -Recurse -Filter "SKILL.md" | Where-Object { $_.Directory.Name -eq $s.name } | Select-Object -First 1
-            if ($inner) {
+            if ($head -ne $s.ref) { Add-Result "Skill $($s.name)" "FAIL" "could not check out pinned commit $($s.ref) (got $head)" "Install by hand: $($s.docs)" }
+            elseif ($inner) {
                 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-                Copy-Item -Recurse -Force $inner.Directory.FullName $dest
-                Add-Result "Skill $($s.name)" "INSTALLED" "$dest (read its LOCAL.template.md; see $($s.docs))"
+                if (Test-Path $dest) { Move-Item $dest ("$dest.backup-" + (Get-Date).ToString("yyyyMMdd-HHmmss")) }
+                Copy-Item -Recurse $inner.Directory.FullName $dest
+                foreach ($lf in $s.license_files) { if (Test-Path (Join-Path $src $lf)) { Copy-Item (Join-Path $src $lf) (Join-Path $dest $lf) } }
+                Add-Result "Skill $($s.name)" "INSTALLED" "$dest at $($s.ref.Substring(0, 7)), licence file kept (read its LOCAL.template.md; see $($s.docs))"
             } else { Add-Result "Skill $($s.name)" "FAIL" "no $($s.name)/SKILL.md in $($s.source)" "Install by hand: $($s.docs)" }
         } else { Add-Result "Skill $($s.name)" "MISSING" "not in ~\.claude\skills" "Rerun with -Install, or follow $($s.docs)" }
     }
@@ -366,6 +379,9 @@ if (-not $SkipTests -and $py -and (Test-Path (Join-Path $RepoPath "dev\studio\ch
         $tests = [ordered]@{
             "studio checks" = @("dev/studio/checks.py", "all")
             "studio tool tests" = @("dev/studio/test_studio.py")
+            "claim race test" = @("dev/studio/test_claim_race.py")
+            "two-developer test" = @("dev/studio/test_collab.py")
+            "read-only test" = @("dev/studio/test_readonly.py")
             "rbxtest self-test" = @("dev/rbxtest/test_rbxtest.py")
             "research hook self-test" = @("research/Roblox Game Research/_tools/test_research_index.py")
             "lint gate" = @("dev/lint/lint.py")

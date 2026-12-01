@@ -20,6 +20,35 @@ Entry template:
 - Promoted to: (SYMPTOMS line, rule, lint, skill, or "not yet")
 ```
 
+### 2026-12-01: "check, then assign" task claims race
+- Author: username34577 (+ Claude)
+- Context: adversarial review of `studio.py claim` before merging the collaboration PR.
+- What happened: with both claimants past their checks before either wrote, 40/40 runs ended with two assignees (GitHub allows several).
+- Root cause: read-then-write with no ordering point.
+- Fix / rule: claim by posting a marked comment and reading the comment stream back; the earliest live marker from a studio developer wins; the loser deletes its marker and stops.
+- Evidence: `python dev/studio/test_claim_race.py` 8/8 (40/40 races, one holder); the old code against the same fake: 40/40 double holders.
+- Label: Verified (fake GitHub; real GitHub untested because Issues are disabled)
+- Promoted to: test in CI (studio-checks.yml)
+
+### 2026-12-01: plugin skill changes don't reach the other developer without a version bump
+- Author: username34577 (+ Claude)
+- Context: checking that both developers load the same skills.
+- What happened: after editing a skill in the marketplace folder, `claude plugin update lihfolk@lihfolk` said "already at the latest version (2.5.0)" and the cache kept the old file; after bumping to 2.5.1 the new file arrived.
+- Root cause: Claude Code caches installed plugins per version.
+- Fix / rule: any change under skills/, agents/, commands/, hooks/ bumps `.claude-plugin/plugin.json`; after pulling, run `claude plugin marketplace update lihfolk` + `claude plugin update lihfolk@lihfolk` and restart.
+- Evidence: isolated CLAUDE_CONFIG_DIR test; cache folders 2.5.0 (old name) and 2.5.1 (probe name).
+- Label: Verified
+- Promoted to: `checks.py plugin-version` in CI on PRs; `studio.py start` warns when the installed version is behind
+
+### 2026-12-01: copying a third-party skill folder can drop its licence file
+- Author: username34577 (+ Claude)
+- Context: onboarding installs the external roblox-vfx skill.
+- What happened: its LICENSE.txt is at the source repo root, outside `skills/roblox-vfx`, so copying the folder alone loses it; the licence requires keeping it with copies.
+- Fix / rule: onboarding copies `license_files` from `studio/external-skills.json` and pins the source commit.
+- Evidence: listing of github.com/1nird/roblox-vfx-v2 at b2a2a1d; CI job "Onboarding install (Windows)" checks LICENSE.txt is present.
+- Label: Partially Verified (layout verified; the Windows install job result is recorded in the PR)
+- Promoted to: onboarding-install.yml check
+
 ### 2026-12-01: generated files rewritten with only a new date (research hook, consistency report)
 - Author: username34577 (+ Claude)
 - Context: auditing hooks before adding a second developer.
