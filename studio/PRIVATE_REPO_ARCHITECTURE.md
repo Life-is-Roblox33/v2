@@ -50,6 +50,10 @@ With Free, the private game repo keeps the local guard hooks (`dev/git-hooks`), 
 | Tools (Rojo, Rokit, Lune: MPL-2.0; Luau: MIT; selene, StyLua, luau-lsp) | Used, not redistributed | No action unless their code is copied into the game |
 | Your own game code | No licence = all rights reserved | Keep private; add a proprietary notice; no open-source licence unless the owner decides |
 
+## Scaffold (ready, tested)
+
+`python dev/studio/new_game_repo.py --game <game>` prints the plan; `--build --out <folder outside OneDrive>` makes the local private-repo scaffold (game history kept at the same paths, tooling, fresh state, ownership, labels, CODEOWNERS, `THIRD_PARTY.md`, CI) and runs its checks; `--publish` (owner, after approval) creates the **private, non-fork** repo and pushes. Tested by `dev/studio/test_new_game_repo.py` in CI. It reads this repo only.
+
 ## Migration steps (when approved)
 
 1. Owner: create the private repo `Life-is-Roblox33/<game>` (not a fork); add djacheta with Write.

@@ -123,6 +123,23 @@ function Get-VerifiedGithubAsset([string]$Repo, [string]$Tag, [string]$AssetName
     return $file
 }
 
+function Redact([string]$Text) {
+    # Longest, most specific values first; case-insensitive literal replacement.
+    $pairs = New-Object System.Collections.ArrayList
+    foreach ($kv in @(@($RepoPath, "<repo>"), @($env:OneDrive, "<OneDrive>"), @($env:LOCALAPPDATA, "<LOCALAPPDATA>"),
+                      @($env:APPDATA, "<APPDATA>"), @($env:USERPROFILE, "~"), @($env:TEMP, "<TEMP>"))) {
+        if ($kv[0]) { [void]$pairs.Add($kv) }
+    }
+    foreach ($kv in ($pairs | Sort-Object { $_[0].Length } -Descending)) {
+        $Text = [regex]::Replace($Text, [regex]::Escape($kv[0]), $kv[1], "IgnoreCase")
+    }
+    $Text = [regex]::Replace($Text, '(?i)([a-z]:\\users\\)[^\\/ ]+', '$1<user>')
+    foreach ($kv in @(@($env:USERNAME, "<user>"), @($env:COMPUTERNAME, "<pc>"))) {
+        if ($kv[0] -and $kv[0].Length -ge 3) { $Text = [regex]::Replace($Text, "(?i)\b" + [regex]::Escape($kv[0]) + "\b", $kv[1]) }
+    }
+    return [regex]::Replace($Text, '[\w.+-]+@[\w-]+\.[\w.]+', '<email hidden>')
+}
+
 # ------------------------------------------------------------------------------------------------ start
 Write-Host "== Studio onboarding ($RepoSlug) ==" -ForegroundColor White
 $mode = "configure"
@@ -188,6 +205,9 @@ if (-not (Test-Path (Join-Path $RepoPath ".git"))) {
         } elseif ($origin -match [regex]::Escape($RepoSlug)) { Add-Result "Git remote" "OK" $origin }
         else { Add-Result "Git remote" "WARN" "origin is '$origin'" "Expected $RepoUrl. Check you are in the right clone." }
 
+        if ($env:OneDrive -and $RepoPath.StartsWith($env:OneDrive, [StringComparison]::OrdinalIgnoreCase)) {
+            Add-Result "Clone location" "WARN" "the clone is inside OneDrive (its sync can corrupt .git and create conflict copies)" "Recommended: a clone outside OneDrive, e.g. `$env:USERPROFILE\GitHub\v2 (move only when nothing is uncommitted; studio/OBSIDIAN_SYNC.md)"
+        } else { Add-Result "Clone location" "OK" "not inside OneDrive" }
         $dirty = @(& $git status --porcelain)
         $branch = (& $git symbolic-ref --short -q HEAD)
         if ($dirty.Count -gt 0) { Add-Result "Local changes" "WARN" "$($dirty.Count) uncommitted file(s) on $branch (left untouched)" "Commit them on a task branch or stash them; onboarding never touches them" }
@@ -443,11 +463,22 @@ if (Test-Path (Join-Path $RepoPath ".git")) {
         repo = $RepoSlug; summary = $summary; results = $script:Results
     }
     $report | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 (Join-Path $outDir "onboarding-report.json")
-    $md = @("## Onboarding verification: $login ($((Get-Date).ToString('yyyy-MM-dd')))", "", "Mode: $mode. Summary: $summary", "",
+    # The .md is meant to be posted on a PUBLIC issue: strip personal and machine details. The .json stays local.
+    $md = @("## Onboarding verification: $login ($((Get-Date).ToString('yyyy-MM-dd')))", "", "Mode: $mode. Summary: $summary",
+            "", "Redacted for a public repository: local paths, Windows user and PC names, emails and the git author.", "",
             "| Status | Item | Detail |", "|---|---|---|")
-    foreach ($r in $script:Results) { $md += "| $($r.Status) | $($r.Item) | $(($r.Detail -replace '\|', '/') -replace [regex]::Escape($env:USERPROFILE), '~') |" }
-    $md -join "`n" | Set-Content -Encoding UTF8 (Join-Path $outDir "onboarding-report.md")
-    Write-Host "Report: $outDir\onboarding-report.md (paths under your user folder shown as ~)"
+    foreach ($r in $script:Results) {
+        $detail = $r.Detail
+        if ($r.Item -eq "Git author" -and $r.Status -eq "OK") { $detail = "set (name and email hidden)" }
+        $md += "| $($r.Status) | $($r.Item) | $(Redact ($detail -replace '\|', '/')) |"
+    }
+    $text = $md -join "`n"
+    $leaks = @()
+    foreach ($secret in @($env:USERNAME, $env:COMPUTERNAME, $RepoPath)) { if ($secret -and $text.IndexOf($secret, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $leaks += "a local name or path" } }
+    if ($text -match '[\w.+-]+@[\w-]+\.[\w.]+') { $leaks += "an email address" }
+    if ($leaks.Count -gt 0) { Write-Host "Report still contains $($leaks -join ', '): don't post it; report this as a bug." -ForegroundColor Red }
+    $text | Set-Content -Encoding UTF8 (Join-Path $outDir "onboarding-report.md")
+    Write-Host "Report: $outDir\onboarding-report.md (redacted: safe to post after you read it). Never post the .json."
 }
 $bad = @($script:Results | Where-Object { $_.Status -in @("FAIL", "MISSING") }).Count
 if ($bad -gt 0) { Write-Host "$bad item(s) need attention: rerun with -Install, or follow the -> hints." -ForegroundColor Yellow; exit 1 }

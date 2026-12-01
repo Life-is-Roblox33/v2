@@ -14,7 +14,14 @@ param(
     [string]$Target = ""
 )
 $RepoUrl = "https://github.com/Life-is-Roblox33/v2.git"
-if (-not $Target) { $Target = Join-Path (Split-Path -Parent $DevRepo) ((Split-Path -Leaf $DevRepo) + "-notes") }
+# Default OUTSIDE OneDrive: OneDrive syncing a .git folder can corrupt it and makes conflict copies that Obsidian Git
+# then commits. The phone syncs through GitHub (Obsidian Git), not OneDrive, so this changes nothing for it.
+if (-not $Target) { $Target = Join-Path $env:USERPROFILE "Obsidian\v2-notes" }
+foreach ($p in @($DevRepo, $Target)) {
+    if ($env:OneDrive -and $p.StartsWith($env:OneDrive, [StringComparison]::OrdinalIgnoreCase)) {
+        Write-Host "WARNING: $p is inside OneDrive. Git repositories inside OneDrive can be corrupted by its sync; keep clones outside it." -ForegroundColor Yellow
+    }
+}
 $obsSrc = Join-Path $DevRepo ".obsidian"
 
 Write-Host "Dev clone (keep developing here): $DevRepo"

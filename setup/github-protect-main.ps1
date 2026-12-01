@@ -12,7 +12,7 @@
 #                                 git push --force --no-verify can't overwrite the other developer's branch)
 param([switch]$Apply, [switch]$IncludeAdmins, [switch]$Remove, [switch]$TaskBranches, [string]$Repo = "Life-is-Roblox33/v2")
 
-$checks = @("checks", "studio")  # job names of always-running workflows (vault-checks.yml, studio-checks.yml).
+$checks = @("checks", "studio", "lune", "windows-onboarding")  # always-running jobs (vault-checks.yml, studio-checks.yml).
 # game-checks.yml only runs when games/ or dev/ change, so it can't be required without blocking other PRs.
 $rules = [ordered]@{
     required_status_checks = [ordered]@{ strict = $false; contexts = $checks }

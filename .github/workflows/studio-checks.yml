@@ -29,6 +29,8 @@ jobs:
         run: python dev/studio/test_collab.py
       - name: Session hooks and checks leave tracked files alone (read-only)
         run: python dev/studio/test_readonly.py
+      - name: Private game repo scaffold (history kept, checks pass, this repo untouched)
+        run: python dev/studio/test_new_game_repo.py
       - name: Research hook self-test (no date churn, read-only mode)
         run: python "research/Roblox Game Research/_tools/test_research_index.py"
       - name: Secret scan (whole tree)
@@ -99,6 +101,14 @@ jobs:
           $fails | ForEach-Object { Write-Host "::error::$($_.Item): $($_.Detail)" }
           if ($fails.Count -gt 0) { exit 1 }
           if (git status --porcelain) { git status --porcelain; Write-Host "::error::-CheckOnly changed tracked files"; exit 1 }
+          $md = Get-Content -Raw .studio-local\onboarding-report.md
+          $leak = 0
+          foreach ($v in @($env:USERNAME, $env:COMPUTERNAME, (Get-Location).Path, $env:USERPROFILE)) {
+            if ($v -and $md.IndexOf($v, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Write-Host "::error::public report leaks a local value"; $leak++ }
+          }
+          if ($md -match '[\w.+-]+@[\w-]+\.[\w.]+') { Write-Host "::error::public report contains an email"; $leak++ }
+          if ($leak) { exit 1 }
+          Write-Host "Report redaction OK"
           Write-Host "Report OK: $($r.summary)"
       - name: Other setup scripts' dry runs change nothing
         shell: powershell

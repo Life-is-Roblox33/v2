@@ -25,6 +25,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -363,6 +364,7 @@ def cmd_branch(argv, issue=None):
     return 0
 
 
+CONFIRM_DELAY_S = float(os.environ.get("STUDIO_CLAIM_CONFIRM_S", "4"))
 CLAIM_RE = re.compile(r"<!-- studio-(claim|release):([A-Za-z0-9-]+) -->")
 
 
@@ -433,6 +435,14 @@ def cmd_claim(argv):
             gh(f"repos/{repo()}/issues/comments/{mine_c['id']}", "DELETE", check=False)
             raise SystemExit(f"refused: {winner} claimed #{n} a moment before you. Nothing was changed on your side.")
     gh(f"repos/{repo()}/issues/{n}/assignees", "POST", {"assignees": [login]})
+    # Second look after GitHub's lists have caught up (they can lag a few seconds): if another ticket is first, undo.
+    time.sleep(CONFIRM_DELAY_S)
+    winner = claim_holder(n)
+    if winner not in (login, None):
+        gh(f"repos/{repo()}/issues/{n}/assignees", "DELETE", {"assignees": [login]}, check=False)
+        if current != login:
+            gh(f"repos/{repo()}/issues/comments/{mine_c['id']}", "DELETE", check=False)
+        raise SystemExit(f"refused: {winner} claimed #{n} first (seen on the second check). Your claim was undone.")
     set_status(n, "in-progress", None, gh(f"repos/{repo()}/issues/{n}"))
     print(f"claimed #{n}: {issue['title']}")
     return cmd_branch([str(n)], issue)
@@ -588,7 +598,20 @@ def cmd_drill(argv):
     asks for lives under studio/drill/, removed by the cleanup PR at the end."""
     if not argv or argv[0] != "setup":
         raise SystemExit("usage: studio.py drill setup")
-    existing = {i["title"] for i in open_issues()}
+    # The issue LIST can lag several seconds behind writes (observed: a rerun duplicated D1-D4), so also fetch the
+    # newest numbers one by one: a GET by number is current.
+    listed = gh_pages(f"repos/{repo()}/issues?state=all&sort=created&direction=desc")
+    existing = {i["title"] for i in listed if i.get("state") == "open"}
+    n = max([i["number"] for i in listed] or [0])
+    misses = 0
+    while misses < 3:
+        n += 1
+        i = gh(f"repos/{repo()}/issues/{n}", check=False)
+        if not i:
+            misses += 1
+            continue
+        if i.get("state") == "open":
+            existing.add(i["title"])
     for title, who, files in DRILL:
         if title in existing:
             print(f"exists: {title}")
