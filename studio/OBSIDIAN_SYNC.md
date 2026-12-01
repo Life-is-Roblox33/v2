@@ -45,6 +45,22 @@ Impact: Obsidian now shows the `v2-notes` copy; game code there is read-only in 
 - Don't point two Obsidian vaults at one clone, and don't run Obsidian Git in the clone a Claude session is editing.
 - Never let auto-sync resolve merge conflicts in code; the hooks stop it reaching `main`, and conflicts in notes are fixed by hand.
 
+## Graph View colour groups (proposal; local setting)
+
+Graph View groups are stored in the vault's local `.obsidian/graph.json`, which is git-ignored and rewritten by Obsidian while it's open. Add them by hand in Obsidian: **Graph view → Settings (gear) → Groups → New group**, in this order (the first match wins):
+
+| Order | Query | Colour | Meaning |
+|---|---|---|---|
+| 1 | `path:reviews` | pink `#E91E63` | Development reviews |
+| 2 | `path:learning` | gold `#F1C40F` | Learning |
+| 3 | `path:skills OR path:agents OR path:commands` | blue `#3498DB` | Claude skills |
+| 4 | `path:research` | green `#2ECC71` | Research |
+| 5 | `path:games` | red `#E74C3C` | Game development |
+| 6 | `path:studio OR path:dev OR path:setup OR path:docs` | cyan `#00BCD4` | Studio infrastructure |
+| 7 | `path:"LihFolk Vault V2"` | purple `#8E44AD` | Core knowledge |
+
+No community plugin is needed. The LihFolk vault's own graph plugin (`LihFolk Vault V2/.obsidian/plugins/lihfolk-graph`) is separate and unchanged.
+
 ## Recommended Obsidian Git settings (sync clone)
 
 Auto commit-and-sync interval 10 min (unchanged) · Pull on startup: on · Push on commit-and-sync: on · Commit message `vault backup: {{date}}` (unchanged) · "Disable push" off. All of these can stay as they are today; only the folder changes.

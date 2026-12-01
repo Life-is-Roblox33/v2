@@ -32,6 +32,8 @@ Two developers (`username34577`, owner; `djacheta`), each with their own Windows
 | Accounts, secrets, licences | [SECURITY](SECURITY.md) | |
 | Two-developer integration drill (milestone) | [INTEGRATION_TEST](INTEGRATION_TEST.md) | Run once both PCs are onboarded |
 | Private repo for the commercial game (proposal) | [PRIVATE_REPO_ARCHITECTURE](PRIVATE_REPO_ARCHITECTURE.md) | Owner decision |
+| Screenshots, recordings, phone media (private intake outside git) | `research/Roblox Game Research/Roblox Game Research.md` → *Local media intake* | Everything starts private; only `promote` publishes one public-safe image |
+| Knowledge layers and promotion (public → studio → game) | [PRIVATE_REPO_ARCHITECTURE](PRIVATE_REPO_ARCHITECTURE.md) → *Studio intelligence layers* | Reusable, validated, classified before it moves |
 
 ## Session lifecycle (every Claude session, both developers)
 

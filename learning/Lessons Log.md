@@ -204,3 +204,11 @@ Entry template:
 - Evidence: link checker over `research/TikTok Notes` reported them; 0 dead links after the fix.
 - Label: Verified
 - Promoted to: not yet
+
+### 2026-12-01: Python sorts Windows paths without case, so generated files churn
+- Context: `research_index.py` ran as a SessionStart hook on Windows; CI generates the same files on Linux.
+- What happened: `sorted(Path.glob(...))` compares `WindowsPath` without case, so "Steal An Egg" and "Steal a Brainrot" swapped places on every Windows session. `research-index.json` was dirty on `main` before any work started, and both developers would have had to resolve the same merge conflict again and again. `write_text` on Windows also wrote CRLF into `media-registry.json`.
+- Fix / rule: sort paths with `key=lambda p: p.as_posix()` (case-sensitive, the same on every OS) and write generated files with `newline="\n"`.
+- Evidence: after the fix, a Windows rebuild leaves `git status` clean; `test_research_index.py` 38/38 includes an order test and an LF test (2026-12-01, task #17).
+- Label: Verified
+- Promoted to: not yet

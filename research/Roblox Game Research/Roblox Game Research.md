@@ -34,6 +34,23 @@ First-hand research on successful Roblox games: your recordings, screenshots and
 - Files over 95 MB go to `Media/_large/`, which is kept out of git (GitHub refuses files over 100 MB).
 - Files it can't place go to `Media/_Unsorted/`: move them into the right game folder in Obsidian and the next run follows.
 
+## Local media intake (private, outside the repo)
+
+**This repo is public.** Anything in `_inbox/` or `Media/` gets published when it's committed. Personal captures, phone media and anything unreviewed go through the local intake first. It lives outside git in `%USERPROFILE%\Roblox Media Intake` (or `ROBLOX_MEDIA_INTAKE`), and it's run by `_tools/media_intake.py`:
+
+| Step | Command | What happens |
+|---|---|---|
+| Set up | `media_intake.py init` | Category folders (Android/PC screenshots and recordings, TikTok references, development resources, pending, processed, duplicate candidates, private) |
+| Discover | `media_intake.py scan` | Hashes files in place in Game Bar captures, the Windows Screenshots folder and Roblox folders, plus Roblox-named files in Downloads and Desktop. Recordings are **referenced, not copied**. Incremental (unchanged files are never re-read), time-bounded and resumable |
+| Phone | `media_intake.py phone` | Finds an Android phone in USB "File transfer" mode (no debugging or root) and lists its screenshot and screen-recording folders. `--import --since DATE` copies only those, never the camera. Without a phone it prints the manual steps |
+| Review | `media_intake.py report` | Local dashboards in `_reports/`: items, exact and near duplicates, storage and a recovery proposal |
+| Classify | `media_intake.py mark <id> --relevance roblox --class public-safe` | Everything starts **private** |
+| Publish one image | `media_intake.py promote <id> --game "Grow a Garden"` | Copies one **public-safe** image into `_inbox/` and refuses anything else. Recordings never go to the repo; write what they show into the game note |
+
+Duplicate detection uses SHA-256 (exact). Recordings over 64 MB get a quick fingerprint first (size plus three 4 MB samples), confirmed with a full hash only when two match. Screenshots get perceptual hashes (resized, recompressed and lightly cropped copies), and documents and code get text similarity. Similar files are reported, never deleted. Exact copies *inside* the intake folder move to `Duplicate Candidates/`; files elsewhere are never moved. Video frame fingerprints and analysis need ffmpeg (not installed by the tool).
+
+Confidentiality classes: **public-safe** (may enter this repo after review) · **private** (studio intelligence, local or the future private repo) · **confidential** (one game's unreleased work: its private game repo only) · **sensitive** (personal or account data: never shared, never promoted).
+
 ## Consult before deciding
 
 Before a major game-development decision (a new feature, system, economy or monetization change, UI redesign, or onboarding change), Claude must check the relevant references and log the decision. This is a rule in `CLAUDE.md`. A Claude Code hook adds the most relevant references to any prompt that looks like a design decision. Search yourself with:
@@ -53,4 +70,4 @@ It searches these game notes, the market and TikTok notes, and the LihFolk teard
 | `Media/<Game>/` | Filed recordings and screenshots; `_frames/` holds generated frame sheets | Move or rename freely |
 | `Reference Log.md` | Decision → references table | Yes (add rows) |
 | `Research Index.md`, `research-index.json` | Generated | No |
-| `_tools/` | `research_index.py` (processor, search, hooks), `test_research_index.py` (self-test), `media-registry.json` (generated) | Code only |
+| `_tools/` | `research_index.py` (processor, search, hooks), `media_intake.py` (local private intake), their self-tests, `media-registry.json` (generated) | Code only |
