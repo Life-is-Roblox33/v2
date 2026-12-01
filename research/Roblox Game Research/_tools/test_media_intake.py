@@ -212,6 +212,21 @@ def main():
         check("missing phone: reports not connected with manual steps", r.returncode == 2 and "File transfer" in out
               and ("not connected" in out or "unsupported" in out), out)
         check("missing phone: nothing imported", not any((intake / "Android Screenshots").iterdir()))
+        reg_now = reg_of(intake)
+        some = next(v for v in reg_now.values() if v["paths"])
+        check("phone pre-check knows registered name+size", f"{Path(some['paths'][0]).name.lower()}|{some['bytes']}" in mi.known_name_sizes())
+        script = mi.phone_script("Pixel's phone", "Internal storage", "DCIM/Screenshots", intake / "Android Screenshots",
+                                 "2026-11-01", True, intake / "_state" / "phone-known.txt", "roblox")
+        check("phone script filters Roblox names and skips known files before copying",
+              "-notmatch 'roblox'" in script and "$skip -contains" in script and script.index("$skip") < script.index("CopyHere"))
+        check("phone script quotes names with apostrophes", "'Pixel''s phone'" in script)
+        if os.name == "nt":
+            ps = ("$e=$null; [void][System.Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(),"
+                  "[ref]$null,[ref]$e); $e.Count")
+            r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], input=script, capture_output=True, text=True)
+            check("generated phone script parses in Windows PowerShell", r.stdout.strip() == "0", r.stdout + r.stderr)
+        else:
+            skip("generated phone script parses in Windows PowerShell", "not Windows")
 
         # --- private information and the public repo
         k = next(k for k, v in reg_of(intake).items() if v["kind"] == "doc")

@@ -7,7 +7,9 @@ public repo. Standard library; Pillow optional (perceptual image hashes); ffmpeg
     python media_intake.py storage                  # free space, largest relevant consumers
     python media_intake.py report                   # write local dashboards to <intake>/_reports/
     python media_intake.py status [--json]          # short summary (cheap: reads the registry only)
-    python media_intake.py phone [--import --since 2026-11-01]   # Android over USB (MTP); manual fallback
+    python media_intake.py phone [--list | --import] [--since 2026-11-01] [--match roblox]
+                                                    # Android over USB (MTP): screenshot/recording folders only,
+                                                    # Roblox-named files only by default, known files skipped first
     python media_intake.py mark <id|path> [--relevance roblox|unrelated|unknown] [--game G]
                            [--class public-safe|private|confidential|sensitive] [--analysis none|partial|full] [--note T]
     python media_intake.py promote <id|path> --game G   # copy ONE public-safe image into the repo _inbox/
@@ -583,7 +585,13 @@ Pictures/Screenshots or Movies, select ONLY Roblox screenshots/recordings and co
 then run `media_intake.py scan`. Nothing else on the phone is read."""
 
 
-def phone(do_import=False, since=None, out=print):
+def known_name_sizes():
+    """name|size pairs already registered: phone files matching one are skipped BEFORE copying (MTP gives no hash)."""
+    reg = load_json(state_dir() / "registry.json", {})
+    return {f"{Path(p).name.lower()}|{v['bytes']}" for v in reg.values() for p in v["paths"]}
+
+
+def phone(do_import=False, since=None, match="roblox", list_only=False, out=print):
     root = check_root()
     ensure_layout(root)
     info = phone_detect()
@@ -593,40 +601,71 @@ def phone(do_import=False, since=None, out=print):
         return info
     for d in info["devices"]:
         out(f"phone: {d['device']} / {d['storage']}: screenshot/recording folders {d['folders'] or 'none found'}")
-    if not do_import:
-        out("Listed only. Import with: media_intake.py phone --import --since YYYY-MM-DD (screenshot and "
-            "screen-recording folders only; camera photos are never read).")
-        return info
-    ensure_space(root, 0)
     since_ps = since or (datetime.date.today() - datetime.timedelta(days=30)).isoformat()
-    imported = phone_import(info, root, since_ps)
-    out(f"phone: copied {imported} file(s) into the intake folder; run scan next")
+    if not do_import or list_only:
+        rows = phone_walk(info, root, since_ps, match, copy=False)
+        lines = [f"- {r['folder']}/{r['name']}  {r['bytes'] / (1 << 20):.1f} MB  {r['state']}" for r in rows]
+        (root / "_reports" / "Phone Candidates.md").write_text(
+            f"# Phone candidates ({now()}, since {since_ps}, name filter /{match}/)\n\n" + "\n".join(lines or ["- none"]) + "\n",
+            encoding="utf-8")
+        out(f"phone: {sum(r['state'] == 'new' for r in rows)} new candidate(s), "
+            f"{sum(r['state'] == 'already registered' for r in rows)} already registered (list: _reports/Phone Candidates.md). "
+            f"Import with: media_intake.py phone --import [--since YYYY-MM-DD] [--match REGEX]")
+        return info
+    est = sum(r["bytes"] for r in phone_walk(info, root, since_ps, match, copy=False) if r["state"] == "new")
+    ensure_space(root, est)
+    rows = phone_walk(info, root, since_ps, match, copy=True)
+    imported = sum(r["state"] == "copied" for r in rows)
+    out(f"phone: copied {imported} file(s) ({est / (1 << 20):.0f} MB), skipped "
+        f"{sum(r['state'] == 'already registered' for r in rows)} already registered; run scan next")
     info["imported"] = imported
     return info
 
 
-def phone_import(info, root, since):
-    """Copy media modified on/after `since` from the discovered screenshot/recording folders (not camera)."""
-    total = 0
+def phone_walk(info, root, since, match, copy):
+    """List (and optionally copy) media from the phone's screenshot/recording folders (never the camera).
+    Only names matching `match` (default 'roblox': Android adds the app name to screenshot names on many phones);
+    name+size already in the registry or the target folder are skipped before any copy."""
+    known_file = state_dir() / "phone-known.txt"  # passed by file: the command line has a length limit
+    known_file.write_text("\n".join(sorted(known_name_sizes())) + "\n", encoding="utf-8")
+    rows = []
     for d in info["devices"]:
         for folder in d["folders"]:
             target = root / ("Android Recordings" if re.search(r"record|movies", folder, re.I) else "Android Screenshots")
             target.mkdir(parents=True, exist_ok=True)
-            ps = (r"$sh=New-Object -ComObject Shell.Application; $pc=$sh.Namespace(17); $n=0;"
-                  r"$dev=$pc.Items()|?{$_.Name -eq '%s'}|select -First 1; $st=$dev.GetFolder.Items()|?{$_.Name -eq '%s'}|select -First 1;"
-                  r"$f=$st.GetFolder; foreach($part in '%s'.Split('/')){ $f=($f.Items()|?{$_.Name -eq $part}|select -First 1).GetFolder };"
-                  r"$dst=$sh.Namespace('%s'); $cut=[datetime]'%s';"
-                  r"foreach($i in $f.Items()){ if($i.IsFolder){continue}; if($i.ModifyDate -lt $cut){continue};"
-                  r"if($i.Name -notmatch '\.(png|jpe?g|webp|heic|mp4|mkv|webm|mov)$'){continue};"
-                  r"if(Test-Path (Join-Path '%s' $i.Name)){continue}; $dst.CopyHere($i,16); $n++ }; $n"
-                  ) % (d["device"].replace("'", "''"), d["storage"].replace("'", "''"), folder.replace("'", "''"),
-                       str(target).replace("'", "''"), since, str(target).replace("'", "''"))
+            ps = phone_script(d["device"], d["storage"], folder, target, since, copy, known_file, match)
             r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=3600)
-            try:
-                total += int(r.stdout.strip().splitlines()[-1])
-            except (ValueError, IndexError):
-                pass
-    return total
+            for line in r.stdout.splitlines():
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                row["folder"] = folder
+                rows.append(row)
+    return rows
+
+
+def phone_script(device, storage, folder, target, since, copy, known_file, match):
+    """PowerShell (Shell.Application over MTP) that prints one JSON line per candidate and copies when asked.
+    Every value is embedded as a single-quoted PowerShell string."""
+    q = lambda s: "'" + str(s).replace("'", "''") + "'"  # noqa: E731
+    return (
+        "$sh=New-Object -ComObject Shell.Application; $pc=$sh.Namespace(17);"
+        f"$dev=$pc.Items()|?{{$_.Name -eq {q(device)}}}|select -First 1;"
+        f"$st=$dev.GetFolder.Items()|?{{$_.Name -eq {q(storage)}}}|select -First 1; $f=$st.GetFolder;"
+        f"foreach($part in {q(folder)}.Split('/')){{ $f=($f.Items()|?{{$_.Name -eq $part}}|select -First 1).GetFolder }};"
+        f"$dst=$sh.Namespace({q(target)}); $cut=[datetime]{q(since)}; $copy=${'true' if copy else 'false'};"
+        f"$skip=@(Get-Content -LiteralPath {q(known_file)});"
+        "foreach($i in $f.Items()){ if($i.IsFolder){continue}; if($i.ModifyDate -lt $cut){continue};"
+        r"if($i.Name -notmatch '\.(png|jpe?g|webp|heic|mp4|mkv|webm|mov)$'){continue};"
+        f"if($i.Name -notmatch {q(match)}){{continue}}; $sz=[int64]$i.ExtendedProperty('System.Size'); $state='new';"
+        f"if(($skip -contains ($i.Name.ToLower()+'|'+$sz)) -or (Test-Path -LiteralPath (Join-Path {q(target)} $i.Name))){{$state='already registered'}}"
+        # CopyHere is asynchronous: wait (max ~30 min) until the copy has the phone's size, or report it unfinished
+        f"elseif($copy){{ $dst.CopyHere($i,16+1024); $d=Join-Path {q(target)} $i.Name; $w=0;"
+        "while($w -lt 3600 -and -not ((Test-Path -LiteralPath $d) -and (Get-Item -LiteralPath $d).Length -eq $sz)){ Start-Sleep -Milliseconds 500; $w++ };"
+        "$state= if((Test-Path -LiteralPath $d) -and (Get-Item -LiteralPath $d).Length -eq $sz){'copied'}else{'copy unfinished'} };"
+        "[pscustomobject]@{name=$i.Name;bytes=$sz;state=$state} | ConvertTo-Json -Compress }"
+    )
 
 
 # --------------------------------------------------------------------------- mark / promote
@@ -850,7 +889,8 @@ def main(argv):
         status(as_json="--json" in argv)
         return 0
     if cmd == "phone":
-        info = phone(do_import="--import" in argv, since=opt(argv, "--since"))
+        info = phone(do_import="--import" in argv, since=opt(argv, "--since"), match=opt(argv, "--match", "roblox"),
+                     list_only="--list" in argv)
         return 0 if info.get("status") == "connected" else 2
     if cmd == "mark" and len(argv) > 1:
         mark(argv[1], opt(argv, "--relevance"), opt(argv, "--game"), opt(argv, "--class"), opt(argv, "--analysis"), opt(argv, "--note"))
