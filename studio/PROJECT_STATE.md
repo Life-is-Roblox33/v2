@@ -5,7 +5,7 @@ tags: [studio, state]
 
 # Project state
 
-**Last updated:** 2026-12-01 by username34577's Claude (task #5, after merging PR 3)
+**Last updated:** 2026-12-01 by username34577's Claude (task #17, media intake + workspace audit)
 
 Keep this page short (CI fails above 150 lines). Facts only, each with where it was verified. Details go in game docs, DECISIONS or handoffs.
 
@@ -21,6 +21,8 @@ Keep this page short (CI fails above 150 lines). Facts only, each with where it 
 | CI | Vault checks, Game checks (compile + lint gate), Studio checks (docs, ownership, secrets, Lune, research hook tests, Windows onboarding dry run) | `.github/workflows/` |
 | Milestone: two PCs as one studio | **Not demonstrated yet**: run studio/INTEGRATION_TEST.md after djacheta's onboarding | - |
 | Validation | Adversarial review + verified/untested matrix | `reviews/2026-12-01-collaboration-infrastructure-adversarial-review.md` |
+| Media intake | Private, outside git (`media_intake.py`); everything starts private, only `promote` publishes one public-safe image. Owner PC: no Roblox screenshots found; 7 recordings wait for ffmpeg | test_media_intake 37/37 (task #17) |
+| Workspaces (owner PC) | New clone `~/GitHub/v2-vault`. V2_REPO, LihFolk marketplace and Studio MCP still point at the old OneDrive clone, and the guard hooks are off in the new clone (owner approval pending) | task #17 audit |
 | Obsidian Git | Vault root = whole repo; auto-commits every 10 min to the checked-out branch. Guard hooks now keep source off main; separate sync clone waits for approval | studio/OBSIDIAN_SYNC.md |
 
 ## Games

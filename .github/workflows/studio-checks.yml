@@ -33,6 +33,8 @@ jobs:
         run: python dev/studio/test_new_game_repo.py
       - name: Research hook self-test (no date churn, read-only mode)
         run: python "research/Roblox Game Research/_tools/test_research_index.py"
+      - name: Local media intake self-test (dedup, privacy gate, resume; perceptual checks SKIP without Pillow)
+        run: python "research/Roblox Game Research/_tools/test_media_intake.py"
       - name: Secret scan (whole tree)
         run: python dev/studio/checks.py secrets --all
       - name: Secret scan and file sizes (this pull request's changes)

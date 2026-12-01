@@ -188,6 +188,15 @@ def main():
         r = run(sec, "--hook", "prompt", stdin=json.dumps({"prompt": "Add a seed shop restock timer to my Roblox game"}),
                 env={"RESEARCH_HOOK": "off"})
         check("off prompt hook prints nothing", r.stdout.strip() == "")
+        # same order on Windows and Linux (WindowsPath sorts case-insensitively: index churn every session)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import research_index as ri
+
+        names = [Path("G/Steal a Brainrot.md"), Path("G/Steal An Egg.md")]
+        order = [p.name for p in sorted(names, key=ri.posix_key)]
+        check("path order is OS-independent", order == ["Steal An Egg.md", "Steal a Brainrot.md"], str(order))
+        reg = sec / "_tools" / "media-registry.json"
+        check("generated registry uses LF line endings", reg.exists() and b"\r\n" not in reg.read_bytes())
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         check("temp folder removed", not tmp.exists())

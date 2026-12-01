@@ -54,6 +54,26 @@ With Free, the private game repo keeps the local guard hooks (`dev/git-hooks`), 
 
 `python dev/studio/new_game_repo.py --game <game>` prints the plan; `--build --out <folder outside OneDrive>` makes the local private-repo scaffold (game history kept at the same paths, tooling, fresh state, ownership, labels, CODEOWNERS, `THIRD_PARTY.md`, CI) and runs its checks; `--publish` (owner, after approval) creates the **private, non-fork** repo and pushes. Tested by `dev/studio/test_new_game_repo.py` in CI. It reads this repo only.
 
+## Studio intelligence layers and knowledge promotion (prepared locally, nothing created)
+
+| Layer | Where (today → planned) | Holds | Class allowed |
+|---|---|---|---|
+| 1. Public foundation | `Life-is-Roblox33/v2` (this repo) | LihFolk vault, skills, generic tooling, generic lessons | public-safe |
+| 2. Private studio intelligence | Each developer's local intake (`media_intake.py`, outside git) → planned private repo `Life-is-Roblox33/studio-intel` (**not created; owner approval**) | Competitor research with media, analysed recordings, reusable unreleased mechanics, economy and monetization learnings | public-safe, private |
+| 3. Private game repos | `Life-is-Roblox33/<game>` (scaffold: `dev/studio/new_game_repo.py`) | One game's source, design, live-ops data | confidential (that game) |
+
+**Promotion workflow** (a discovery moves *up* to a more shared layer only through these steps; it never moves down by accident):
+
+1. **Find:** during a game task or an intake review, write the discovery in the game's notes with its evidence (file or recording plus timestamp, or a test report) and label it Verified, Partially verified or Unverified.
+2. **Separate:** split the reusable part (the mechanic, the technique, the measured number) from the game-specific part (names, unreleased content, revenue). Only the reusable part is a candidate.
+3. **Deduplicate:** search before writing (`research_index.py --consult "..."`, LihFolk search via `AGENTS.md`, `learning/`). Update the existing note or skill. Make a new note only when nothing covers it.
+4. **Validate:** technical claims need a test, a Studio run or a cited source. Unverified items stay labelled.
+5. **Classify:** confidential stays in layer 3; private goes to layer 2; public-safe can go to layer 1 by PR. Default to the more private class when unsure.
+6. **Record provenance:** source file or URL, date, who found it, and which game it came from (layer 2 only).
+7. **Version:** skill changes go through a PR that bumps the skill or plugin version (`checks.py plugin-version`), so both developers' Claude sessions pick them up with `studio.py skills-update`.
+
+Until the private repo exists, layer 2 is per developer: each developer's intake registry is local, and only promoted, public-safe knowledge reaches the other developer through this repo. djacheta doesn't have to redo research that has been promoted. Unpromoted local findings stay on the PC where they were made: that's a known gap, and the private `studio-intel` repo closes it.
+
 ## Migration steps (when approved)
 
 1. Owner: create the private repo `Life-is-Roblox33/<game>` (not a fork); add djacheta with Write.
