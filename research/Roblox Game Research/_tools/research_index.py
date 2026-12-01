@@ -70,6 +70,12 @@ def norm(s):
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
+def posix_key(p):
+    """Sort key for paths that gives the same order on every OS: WindowsPath compares case-insensitively,
+    PosixPath case-sensitively, so plain sorted() reorders the index on Windows and dirties the tree."""
+    return Path(p).as_posix()
+
+
 def sha256(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -122,7 +128,7 @@ def unique_path(path):
 # --------------------------------------------------------------------------- games
 def load_games():
     games = {}
-    for f in sorted(GAMES.glob("*.md")):
+    for f in sorted(GAMES.glob("*.md"), key=posix_key):
         text = f.read_text(encoding="utf-8")
         fm = frontmatter(text)
         name = fm.get("game") or f.stem
@@ -181,7 +187,7 @@ def file_inbox(registry, games, report):
     if not INBOX.exists():
         return
     known = {v["sha256"]: k for k, v in registry.items()}
-    for path in sorted(INBOX.rglob("*")):
+    for path in sorted(INBOX.rglob("*"), key=posix_key):
         if not path.is_file() or path.name.lower() == "readme.md" or path.name.startswith("."):
             continue
         if "_duplicates" in path.relative_to(INBOX).parts:
@@ -270,7 +276,7 @@ def scan_media(registry, report, make_frames=True):
     if not MEDIA.exists():
         return media
     seen = set()
-    for path in sorted(MEDIA.rglob("*")):
+    for path in sorted(MEDIA.rglob("*"), key=posix_key):
         if not path.is_file() or "_frames" in path.parts or path.suffix.lower() not in VIDEO | IMAGE:
             continue
         r = rel(path)
@@ -320,7 +326,7 @@ def design_mentions(games):
     """Links to game notes from games/*/**.md design docs: [[Game]] mentions count as influence."""
     out = {g: [] for g in games}
     lookup = {norm(g): g for g in games}
-    for f in sorted((ROOT / "games").rglob("*.md")) if (ROOT / "games").exists() else []:
+    for f in sorted((ROOT / "games").rglob("*.md"), key=posix_key) if (ROOT / "games").exists() else []:
         text = f.read_text(encoding="utf-8", errors="ignore")
         for target in set(LINK.findall(text)):
             g = lookup.get(norm(target.split("/")[-1]))
@@ -336,7 +342,7 @@ def lihfolk_background(game, aliases):
         d = ROOT / "LihFolk Vault V2" / sec
         if not d.exists():
             continue
-        for f in sorted(d.glob("*.md")):
+        for f in sorted(d.glob("*.md"), key=posix_key):
             title = re.sub(r"^(Case Study|Teardown) - ", "", f.stem)
             if norm(title) in keys:
                 hits.append(f.stem)
@@ -424,14 +430,14 @@ WORD = re.compile(r"[a-z0-9]+")
 
 def search_corpus():
     docs = []
-    for f in sorted(GAMES.glob("*.md")):
+    for f in sorted(GAMES.glob("*.md"), key=posix_key):
         docs.append(("game", f))
-    for f in sorted((ROOT / "research").rglob("*.md")):
+    for f in sorted((ROOT / "research").rglob("*.md"), key=posix_key):
         if SECTION in f.parents or f.name in ("TikTok Research Index.md",):
             continue
         docs.append(("research", f))
     for sec in LIHFOLK_SECTIONS:
-        for f in sorted((ROOT / "LihFolk Vault V2" / sec).glob("*.md")):
+        for f in sorted((ROOT / "LihFolk Vault V2" / sec).glob("*.md"), key=posix_key):
             docs.append(("lihfolk", f))
     return docs
 
@@ -501,7 +507,7 @@ def build(make_frames=True):
                      "influenced": [f"{r['project']}: {r['feature']}" for r in influenced],
                      "design_mentions": sorted(set(mentions.get(name, []))), "background": background})
     REGISTRY.parent.mkdir(parents=True, exist_ok=True)
-    REGISTRY.write_text(json.dumps(registry, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    REGISTRY.write_text(json.dumps(registry, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     pending_inbox = [rel(p) for p in INBOX.rglob("*") if p.is_file() and p.name.lower() != "readme.md"
                      and "_duplicates" not in p.parts] if INBOX.exists() else []
     data = {"generated": today(), "games": rows, "media": media, "decisions": log,
@@ -537,10 +543,10 @@ def write_index(data):
     L.append("")
     text = "\n".join(L)
     if not INDEX_MD.exists() or not same_ignoring_date(INDEX_MD.read_text(encoding="utf-8"), text):
-        INDEX_MD.write_text(text, encoding="utf-8")
+        INDEX_MD.write_text(text, encoding="utf-8", newline="\n")
     js = json.dumps(data, indent=1) + "\n"
     if not INDEX_JSON.exists() or not same_ignoring_date(INDEX_JSON.read_text(encoding="utf-8"), js):
-        INDEX_JSON.write_text(js, encoding="utf-8")
+        INDEX_JSON.write_text(js, encoding="utf-8", newline="\n")
 
 
 # --------------------------------------------------------------------------- hooks
@@ -561,6 +567,22 @@ def hook_mode():
     return mode if mode in ("on", "readonly", "off") else "on"
 
 
+def intake_line():
+    """One line about the local media intake (media_intake.py), from its registry only: no scan, no paths.
+    The intake lives outside the repo, so this never touches tracked files."""
+    root = Path(os.environ.get("ROBLOX_MEDIA_INTAKE") or (Path.home() / "Roblox Media Intake")).expanduser()
+    try:
+        reg = json.loads((root / "_state" / "registry.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    review = sum(1 for v in reg.values() if v.get("relevance") == "unknown")
+    todo = sum(1 for v in reg.values() if v.get("relevance") == "roblox" and v.get("analysis") != "full")
+    if not review and not todo:
+        return ""
+    return (f"Local media intake: {review} item(s) need a relevance check, {todo} Roblox item(s) not fully analyzed "
+            "(`media_intake.py status`; analyze only when the owner asks).")
+
+
 def hook_session_readonly():
     pending = [rel(p) for p in INBOX.rglob("*") if p.is_file() and p.name.lower() != "readme.md"
                and "_duplicates" not in p.parts] if INBOX.exists() else []
@@ -576,6 +598,8 @@ def hook_session_readonly():
                    "RESEARCH_HOOK=readonly to file them).")
     if need:
         msg.append(f"{len(need)} reference file(s) need analysis (see Research Index.md).")
+    if intake_line():
+        msg.append(intake_line())
     if msg:
         print(context_json("SessionStart", "Roblox Game Research: " + " ".join(msg)))
 
@@ -603,6 +627,8 @@ def hook_session():
                    "follow the game-research skill when the owner wants research done).")
     if data["unsorted"]:
         msg.append(f"{len(data['unsorted'])} file(s) in Media/_Unsorted need a game.")
+    if intake_line():
+        msg.append(intake_line())
     if msg:
         print(context_json("SessionStart", "Roblox Game Research: " + " ".join(msg)))
 
