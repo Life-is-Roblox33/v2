@@ -12,7 +12,7 @@ tags: [math, game-math, numbers, precision, floating-point, big-numbers, formatt
 > - No timestamps, IDs or big values pass through `Vector3`, `CFrame` or other float32 containers.
 > - Moving things far from the origin compute position from time, not per-frame steps.
 >
-> Cost: TL;DR ~210 tok · whole note ~5.3k tok. Read more: ## 4. When doubles run out in a simulator · ## 8. Formatting for players · ## Common mistakes · ## Checklist
+> Cost: TL;DR ~210 tok · whole note ~5.5k tok. Read more: ## 4. When doubles run out in a simulator · ## 8. Formatting for players · ## Common mistakes · ## Checklist
 <!-- tldr:end -->
 
 Simulators and idle games push numbers to 10^30 and beyond. Open worlds push positions to tens of thousands of studs. Timers run for hours. Each of these meets a different precision limit, and each limit shows up as a gameplay bug: income that stops increasing, a conveyor that stops moving far from spawn, a countdown that jumps in 128-second steps, a leaderboard that cannot store the top player's score, a counter that shows "1000K". [[Math Vectors and CFrames]] states the basic float rules (no `==` on computed floats, NaN, integers exact to 2^53). [[Strings Patterns and Formatting]] has a basic number abbreviator. This note maps every number type you will meet in Roblox to its limits, shows which gameplay bug each limit causes, and builds the tools for big values: correct abbreviation at boundaries, a mantissa-exponent number for games that outgrow doubles, order-preserving leaderboard encodings, and integer-safe currency.
@@ -30,7 +30,7 @@ Luau has one number type, a 64-bit double. The engine has several storage types,
 | `IntValue.Value` | 64-bit integer | 2^63 - 1 in storage, but read into Luau as a double, so exact only to 2^53 | 2^63 - 1 | Roblox docs (as of October 2026) |
 | `Vector3` components, `CFrame` positions | 32-bit float | 2^24 = 16,777,216 | about 3.4 x 10^38 | rule of thumb: test below |
 | Properties typed `int` | 32-bit integer | 2^31 - 1 | 2^31 - 1 | Roblox docs (as of October 2026) |
-| DataStore values | Serialised as JSON text | depends on the encoder's number formatting | see section 6 | unverified detail |
+| DataStore values | Serialised as JSON text | depends on the encoder's number formatting | see section 6 | `inf`/NaN: DevForum 2026; precision: unverified |
 | `OrderedDataStore` values | Integers | not documented for the value itself | see section 7 | Roblox docs (as of October 2026), partly unverified |
 
 The `Vector3` row is the one that surprises people. Luau's native vector type stores single-precision floats, so a value written into a `Vector3` keeps only about 7 significant digits. Check it in your own Studio build with one line:
@@ -212,7 +212,7 @@ end
 
 DataStore values are stored as serialised text (JSON-encoded tables) (Roblox docs (as of October 2026)). Practical consequences:
 
-- **`inf` and NaN have no JSON representation.** How the encoder treats them is not something to rely on (unverified detail); never let them reach a save. Validate with `math.isfinite` before writing and on load ([[Saving Correctly - Autosave and BindToClose]]).
+- **`inf` and NaN have no JSON representation.** Since a 2026 change (DevForum announcement of 2026-02-17, rollout from 2026-03-10), `HttpService:JSONEncode` writes them as tagged objects such as `{"m": null, "t": "numeric", "v": "inf"}` and `JSONDecode` restores them; Open Cloud readers see that object ([[Open Cloud APIs]], [[Data Schema Design and Migrations]]). The announcement does not cover DataStore writes, so still never let them reach a save. Validate with `math.isfinite` before writing and on load ([[Saving Correctly - Autosave and BindToClose]]).
 - **Very large integers and long fractions** are written as decimal text. Whether every double round-trips bit-exactly through the encoder is not documented (unverified). For values where every digit matters (IDs, big-number mantissas you will compare for equality), store them as strings or as `{m, e}` pairs.
 - **Size.** A number that prints as 17 digits costs 17 bytes or more in JSON. For large arrays of numbers (replays, maps), pack them into a buffer and encode it, as [[Buffers and Binary Data]] describes, rather than saving long JSON arrays.
 
@@ -263,6 +263,12 @@ local function formatShort(m: number, e: number, sig: number?): string
 	if m ~= m then
 		return "?" -- NaN should never reach UI; make it visible but harmless
 	end
+	if m < 0 then
+		return "-" .. formatShort(-m, e, sig) -- log10 of a negative is NaN
+	end
+	if m == math.huge then
+		return "inf"
+	end
 	if m == 0 then
 		return "0"
 	end
@@ -275,7 +281,7 @@ local function formatShort(m: number, e: number, sig: number?): string
 	end
 	-- Round to significant digits FIRST, then choose the suffix (fixes "1000K")
 	local factor = 10 ^ (digits - 1)
-	m = math.round(m * factor) / factor
+	m = math.round(m * factor + 1e-9) / factor -- nudge: 9.995 * 100 is 999.4999...
 	if m >= 10 then
 		m /= 10
 		e += 1
@@ -298,6 +304,8 @@ end
 -- formatShort(999950, 0)      -> "1M"   (not "1000K")
 -- formatShort(1234567, 0)     -> "1.23M"
 -- formatShort(4.56, 40)       -> "45.6e39"
+-- formatShort(-1500, 0)       -> "-1.5K"
+-- formatShort(999500, 0)      -> "1M"
 ```
 
 Design notes on number display:
@@ -314,10 +322,10 @@ Design notes on number display:
 ## 9. Comparing and rounding
 
 - **Tolerances must scale with magnitude.** `math.abs(a - b) < 1e-6` is meaningless for values near 10^20, where adjacent doubles are 16,384 apart. Use a relative tolerance: `math.abs(a - b) <= 1e-9 * math.max(math.abs(a), math.abs(b))`.
-- **`math.round` rounds half away from zero** ([[Math Vectors and CFrames]]). There is no built-in banker's rounding; if accounting rules need it, write it and test it.
+- **`math.round` rounds half away from zero** ([[Math Vectors and CFrames]]). There is no built-in banker's rounding; if accounting rules need it, write it and test it. `string.format("%.0f", x)` does something else: it rounds half to even (`2.5` -> `2`, `3.5` -> `4`, measured in the Luau VM). Rounding with one in logic and the other on screen makes them disagree by one; round once with `math.round` and format the result.
 - **Display rounding is not storage rounding.** Round only at the display boundary; store the true value.
 - **Integers from the network are not trusted integers.** A client can send `1e309` (`inf`), `0/0`, or `2.5` where you expect a whole number. Check `math.isfinite(x) and x == math.floor(x)` and a range before using any number from a remote ([[Server Authority and Validation]], [[Economy Exploits - Dupes Races and Purchase Abuse]]).
-- **Luau integer types.** A Luau RFC proposes a native 64-bit integer type; whether and when it ships in Roblox was not confirmed for this note (unverified). Do not design around it until it is in the documentation.
+- **No Luau integer type is coming.** Luau RFC PR #269 (merged 2026-11-20) withdrew the earlier 64-bit integer RFC: Luau's number stays a double, and no further RFCs for new primitive number types will be taken. Keep big numbers as doubles below 2^53, `{m, e}` pairs, or bytes in a `buffer`.
 
 ---
 

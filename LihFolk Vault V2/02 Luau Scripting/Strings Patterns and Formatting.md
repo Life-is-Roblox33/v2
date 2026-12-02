@@ -12,7 +12,7 @@ tags: [luau, strings, patterns, formatting, utf8, text, type/guide, area/scripti
 > - Length limits count code points, not bytes, where users see them.
 > - Numbers shown to players go through formatters.
 >
-> Cost: TL;DR ~140 tok · whole note ~5.1k tok. Read more: ## 4. Patterns · ## Nuances and edge cases · ## Common mistakes · ## Checklist
+> Cost: TL;DR ~140 tok · whole note ~5.2k tok. Read more: ## 4. Patterns · ## Nuances and edge cases · ## Common mistakes · ## Checklist
 <!-- tldr:end -->
 
 Strings in Luau are immutable sequences of **bytes**. That one fact explains most string bugs in Roblox games: `#` counts bytes, not letters; `string.sub` can cut an emoji in half; `string.upper` does not know accented letters. This note covers the string library, interpolation and `string.format`, Lua patterns (which are not regular expressions), UTF-8 handling, number and time formatting for UI, building strings efficiently, parsing, and the platform rules around user text.
@@ -312,7 +312,7 @@ return table.freeze(Text)
 | Server hitches building a big report | Concatenation in a loop | `table.concat` |
 | Replacement inserts wrong text | `%` in replacement string | Escape `%%` or use a function |
 | Unfiltered player text visible to others | No filtering | `TextService` filtering |
-| `string.format("%d", 2.5)` errors | Fractional value for `%d` | Round first |
+| `%d` shows `2` for `2.5`, or `-9223372036854775808` for a huge balance | `%d` truncates fractions and does not range-check: values from 2^63, `inf` and NaN give garbage (that value on x86; other CPUs can differ) | `math.round` first; use `%d` only when `math.isfinite(x)` and `math.abs(x) < 2^53`, otherwise a suffix formatter ([[Big Numbers Precision and Formatting]]) |
 
 ## Checklist
 
