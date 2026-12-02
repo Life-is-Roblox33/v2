@@ -72,6 +72,8 @@ With Free, the private game repo keeps the local guard hooks (`dev/git-hooks`), 
 6. **Record provenance:** source file or URL, date, who found it, and which game it came from (layer 2 only).
 7. **Version:** skill changes go through a PR that bumps the skill or plugin version (`checks.py plugin-version`), so both developers' Claude sessions pick them up with `studio.py skills-update`.
 
+**Prepared tooling (2026-12-02):** `upload_batch.py intel init|status|link` sets up `~/GitHub/studio-intel` as a local git repo (notes only, media git-ignored, no remote); `scaffold --private --class private|confidential` writes research there with the same formats and provenance as the public notes; `--consult` and the duplicate check include it on that PC; `intel link` joins it to the v2 vault for one Obsidian graph (the link is git-ignored). Creating `Life-is-Roblox33/studio-intel` and adding the remote is the owner's call ([MEDIA_LEARNING](MEDIA_LEARNING.md) → *Private studio intelligence*).
+
 Until the private repo exists, layer 2 is per developer: each developer's intake registry is local, and only promoted, public-safe knowledge reaches the other developer through this repo. djacheta doesn't have to redo research that has been promoted. Unpromoted local findings stay on the PC where they were made: that's a known gap, and the private `studio-intel` repo closes it.
 
 ## Migration steps (when approved)

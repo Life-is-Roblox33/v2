@@ -1,0 +1,92 @@
+---
+title: Automatic Media Learning
+tags: [studio, research, media, obsidian, workflow]
+---
+
+# Automatic media learning (both developers)
+
+Attach a Roblox screenshot or gameplay video to a Claude Code session in the v2 repo. You don't need to say anything else. Claude checks it for duplicates, studies it, merges what's new into the shared notes, and reports in six lines. This page explains how that works, where it works, and where it doesn't.
+
+Built on existing pieces: skill `game-research` section D, `upload_batch.py` + `media_intake.py` (one registry, one set of hashes), the research hooks in `.claude/settings.json`, the LihFolk plugin, and the PR workflow. No second system.
+
+## What happens when you attach media
+
+1. **Hook.** `research_index.py --hook prompt` reads the prompt text. Uploads appear there as `@"<path>"`, CLI pastes as `[Image #N]`, dragged files as plain paths. The hook pre-scans the files by hash and tells Claude to run section D. The hook only reads files and the notes. It writes nothing.
+2. **Duplicates.** `upload_batch.py scan` compares each file with every fingerprint cited in notes (public notes, plus private studio-intel notes on this PC), the repo media registry and the local intake. It also catches rows an interrupted analysis left unfilled. Then `--consult` checks for overlapping knowledge.
+3. **Analysis.** Claude reads each image. For a video, it reads timestamped frames from `upload_batch.py frames`. Findings are labelled Observed, Inferred, Verified or Unverified.
+4. **Knowledge.** `scaffold` adds rows (fingerprint, relation) and a provenance row (date, contributor, source, items, class, completeness). Claude fills in the findings, merges techniques into `research/Visual Playbook.md` and the game or vault notes with backlinks, and reruns the indexes.
+5. **Classification.** Public-safe findings go into the public repo through a PR. Private or confidential findings go to the private studio-intel folder (`--private`). Media files never go into any repo.
+6. **Sharing.** Commit, push the session branch, then open or update the research PR. After the merge, the other developer's `/studio-start` pulls it in. Their session hook then lists the new research by contributor (`upload_batch.py recent`), and their `--consult` finds it.
+7. **Reply.** Six lines: Research processed / Game / New discoveries / Duplicates / Knowledge / Shared status. Claude claims only what actually succeeded.
+
+## Where it works (checked 2026-12-02)
+
+| Environment | How media reaches Claude | Automatic? | Duplicate check | Notes written | Status |
+|---|---|---|---|---|---|
+| **Claude Code cloud session** on v2 (claude.ai/code, or the Claude app's Code tab on **Android**) | Uploads are saved as files and prefixed `@"<path>"` in the prompt | Yes (project hook) | Yes, with the files | Yes, on the session branch, then the PR | Prefix format read from the Claude Code 2.1.334 source. File paths worked with real uploads in the 2026-12-01 session. The hook was tested with simulated events, not yet with a live upload |
+| **Claude Code on Windows** (terminal, VS Code, desktop app's Code tab) in `~/GitHub/v2-vault` | Dragged file: its path. Ctrl+V paste: `[Image #N]`, no path in the prompt | Yes (project hook) | Dragged files: yes. Pasted images: only if the CLI's image cache is found, otherwise "fingerprint pending" | Yes | Hook behaviour tested here on Linux. Windows still needs a live run (below). **Prefer drag-and-drop over paste** so hashing can run |
+| Claude Code in **another repo** (a private game repo) with the LihFolk plugin | As above | The plugin hook points Claude at the v2 clone (`V2_REPO`, else `~/GitHub/v2-vault`) | Yes, using the v2 clone's tool | In the v2 clone, or private | Tested with a simulated event |
+| **Ordinary Claude chat** (claude.ai or the app, not Code) | The image is visible to Claude, but there is no repo, no files and no hooks | No hooks. A Claude Project with [claude-ai-project-instructions](claude-ai-project-instructions.md) analyses media without being asked | No | **No.** Nothing is saved or shared. Forward the research card, or the media, to a Code session | Platform limit |
+| Videos | Claude can't watch video. It reads frames that ffmpeg extracts | Yes, when ffmpeg is installed (the cloud container has it) | SHA-256 always; video fingerprint needs ffmpeg | Completeness is recorded as `frames:<n>`, never "full" for a sample | Upload size limits in the app were not checked. Too big: save it into the local intake and research it on the PC |
+
+Not possible, so not claimed: a hook can't see image pixels (it gets prompt text only), Claude can't listen to audio here (it's detected, not transcribed), and ordinary chats can't reach GitHub or local files.
+
+## Duplicate detection: what each class means
+
+| Class | Meaning | What Claude does |
+|---|---|---|
+| exact | Same SHA-256 as a cited fingerprint, repo media, or an analysed intake file | Names the note and stops |
+| incomplete | Already has a row, but an interrupted analysis left it unfilled | Finishes that row. Doesn't add a second one |
+| similar | Image dHash ≤ 6 bits (re-save, resize, mild crop, recompression). Video: aligned fingerprint ≤ 8 bits (re-encode, resize) | Looks, then adds only what's new |
+| overlap | Video: at least half of its frames appear in an earlier video (a trimmed highlight, or a cut from a longer recording) | Looks before calling it a duplicate |
+| new | None of the above. It **may still show the same subject from another view**, which hashes can't detect | Researches it and compares against `subjects`, recording `same-subject:<sha>` where it applies |
+
+Measured limits: heavy crops (more than about 10% per side) fall through to `new`. Same-scene pairs from different camera angles score like unrelated images (measured 2026-12-01). Static menus can produce `overlap` between unrelated videos.
+
+## Shared memory and concurrency
+
+- **One batch note per developer per day** (`screenshots-<date>-<developer>.md`), so two developers never edit the same file. This is tested with a real git merge.
+- **Same media researched twice in parallel:** both PRs pass on their own. After the merge, `upload_batch.py audit` (run in CI) flags the duplicate researched row. The fix is to keep the fuller row and set the other row's *Relation* to `exact:<sha prefix>`.
+- **Shared notes** (Visual Playbook, game notes): append rows instead of rewriting them. Resolve conflicts by hand, never automatically.
+- **Generated files** (`Research Index.md`, `media-registry.json`, the `research:auto` blocks): rerun `research_index.py` after a merge. Don't edit them by hand.
+- **Recovery:** git history for notes; `.prev` copies for the intake registry.
+- **Retrieval:** the session hook lists research either developer added in the last 7 days. `--consult` searches game notes, TikTok notes, the LihFolk vault and the private studio-intel notes on this PC.
+
+## Private studio intelligence (prepared, not shared yet)
+
+`upload_batch.py intel init` creates `~/GitHub/studio-intel`: a local git repo with no remote, notes only. Media file types are git-ignored there too. `scaffold --private` writes notes there. `intel status` says plainly whether they are shared. **Until the owner approves and creates the private repo `Life-is-Roblox33/studio-intel`, private findings stay on the PC where they were made.** When it exists:
+
+```bash
+git -C ~/GitHub/studio-intel remote add origin https://github.com/Life-is-Roblox33/studio-intel.git
+```
+
+```bash
+git -C ~/GitHub/studio-intel push -u origin main
+```
+
+djacheta then clones it to `~/GitHub/studio-intel`. Private notes sync through that repo's own branches and PRs. Nothing private ever enters v2: `scaffold` refuses a non-public-safe class without `--private`, and `audit` and the public tools never read the private folder.
+
+**One Obsidian graph, two repos:** `upload_batch.py intel link` creates `v2-vault/studio-intel` as a junction (Windows) or symlink to the private folder. Obsidian shows public and private notes in one vault and graph. The link is git-ignored (`/studio-intel` in `.gitignore`), so the public repo never commits it. Game-specific private repos can be linked the same way, read-only.
+
+## Usage (both developers)
+
+- **Attach and send.** Words are optional. In Windows Claude Code, drag the file in rather than pasting, so the duplicate check can hash it.
+- Want the full analysis? Ask "details". Want to skip research? Say "just X", or attach a bug or error screenshot (Claude handles those as normal requests).
+- Not public-safe (our own unreleased game, a confidential idea)? Say "private". Claude classifies anyway and defaults to the more private class when unsure.
+- Phone, outside Code: use the Claude Project from [claude-ai-project-instructions](claude-ai-project-instructions.md) for quick analysis, then resend the media in a Code session to save it.
+- `/research-screenshots` runs the same steps by hand.
+
+## Setup per developer
+
+| Step | username34577 | djacheta |
+|---|---|---|
+| Pull `main` after this PR merges (`/studio-start`) | yes | yes |
+| `claude plugin marketplace update lihfolk`, then `claude plugin update lihfolk@lihfolk` (2.6.0 or later), then restart Claude Code | yes | yes |
+| Python 3 and `python -m pip install pillow` (image fingerprints; without Pillow only exact matches work) | done (#17) | **check** |
+| ffmpeg (`winget install Gyan.FFmpeg`) for video frames and fingerprints | **pending owner OK (#17)** | **install** |
+| User environment variable `STUDIO_DEVELOPER=<your GitHub login>` (otherwise the `gh` login is cached in `.studio-local/developer`) | optional | recommended |
+| `V2_REPO` = your v2 clone, if it isn't `~/GitHub/v2-vault` (used by the plugin hook in other repos) | check (#17 left it pending) | if different |
+| Android: Claude app → Code → choose repo `Life-is-Roblox33/v2`, with GitHub connected on **your own** Claude account | | yes |
+| After the owner creates studio-intel: clone it to `~/GitHub/studio-intel`, then run `upload_batch.py intel link` | later | later |
+
+**Live checks still to do** (each developer, once): (1) in Windows Claude Code inside the v2 clone, drag in one Roblox screenshot with no words, and confirm the reply has six lines and the note gains a provenance row with your login; (2) attach the same file again, and confirm `Duplicates: 1`; (3) on Android Code, attach one screenshot; (4) after the other developer's PR merges, confirm `/studio-start` shows their research.

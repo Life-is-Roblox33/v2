@@ -1,5 +1,5 @@
 {
-  "description": "LihFolk Roblox check: scans every .lua/.luau file Claude writes or edits for well-known Roblox mistakes (deprecated APIs, unvalidated remotes, unsafe DataStore and ProcessReceipt code, leaks, client-owned currency) and feeds the findings back so Claude fixes them. One command line runs the POSIX sh engine under bash/sh and the PowerShell engine under PowerShell; see hooks/README.md.",
+  "description": "LihFolk Roblox check: scans every .lua/.luau file Claude writes or edits for well-known Roblox mistakes (deprecated APIs, unvalidated remotes, unsafe DataStore and ProcessReceipt code, leaks, client-owned currency) and feeds the findings back so Claude fixes them. One command line runs the POSIX sh engine under bash/sh and the PowerShell engine under PowerShell; see hooks/README.md. A second hook (UserPromptSubmit, Python when available) points Claude at the studio's media research workflow when screenshots or videos are attached in a session outside the v2 clone; it stays silent everywhere else.",
   "hooks": {
     "PostToolUse": [
       {
@@ -9,6 +9,17 @@
             "type": "command",
             "command": "echo `# <#` >/dev/null; sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/lihfolk-check.sh\"; exit $? #> >$null; powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/lihfolk-check.ps1\"; exit $LASTEXITCODE",
             "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null; for p in python3 python; do \"$p\" -c 1 >/dev/null 2>&1 && exec \"$p\" \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/media-attach.py\"; done; exit 0 #> >$null; if (Get-Command python -ErrorAction SilentlyContinue) { python \"${CLAUDE_PLUGIN_ROOT}\\hooks\\scripts\\media-attach.py\" }; exit 0",
+            "timeout": 15
           }
         ]
       }

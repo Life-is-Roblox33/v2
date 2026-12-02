@@ -285,6 +285,68 @@ def ffmpeg_ok():
     return ri.ffmpeg_ok()
 
 
+VIDEO_SAMPLES = 12  # frames per video fingerprint
+NEAR_VIDEO = 8  # median per-frame dHash bits (of 64) that counts as the same footage
+
+
+def video_fp(path, samples=VIDEO_SAMPLES):
+    """Perceptual video fingerprint: a 64-bit dHash of `samples` frames spread from 3% to 97% of the duration,
+    computed from ffmpeg's 9x8 grey output (no Pillow needed). Concatenated hex, 16 chars per frame, 'x' * 16 for a
+    frame ffmpeg could not decode. Survives re-encoding, resizing, bitrate and container changes. A trimmed or
+    re-cut clip shifts the sample positions: `video_overlap` catches some of those, not all. None without ffmpeg."""
+    if not ffmpeg_ok():
+        return None
+    dur = ri.video_duration(path)
+    if not dur:
+        return None
+    out = []
+    for i in range(samples):
+        t = dur * (0.03 + 0.94 * i / max(1, samples - 1))
+        try:
+            r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", str(path), "-frames:v", "1", "-vf",
+                                "scale=9:8:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True, timeout=60)
+            px = r.stdout
+        except (OSError, subprocess.TimeoutExpired):
+            px = b""
+        if len(px) != 72:
+            out.append("x" * 16)
+            continue
+        bits = 0
+        for y in range(8):
+            for x in range(8):
+                bits = (bits << 1) | (px[y * 9 + x] > px[y * 9 + x + 1])
+        out.append(f"{bits:016x}")
+    return "".join(out)
+
+
+def _frames(vfp):
+    return [vfp[i:i + 16] for i in range(0, len(vfp or ""), 16)]
+
+
+def video_distance(a, b):
+    """Median per-frame Hamming distance of two aligned video fingerprints (re-encodes of the same footage score
+    low). None when they can't be compared."""
+    pairs = [(x, y) for x, y in zip(_frames(a), _frames(b)) if "x" not in x and "x" not in y]
+    if not pairs or len(_frames(a)) != len(_frames(b)):
+        return None
+    d = sorted(hamming(x, y) for x, y in pairs)
+    return d[len(d) // 2]
+
+
+def video_overlap(a, b, near=NEAR_VIDEO):
+    """Share of a's frames that have a near frame anywhere in b (trimmed clips, highlights cut from a longer
+    recording). Evidence only: static menus and loading screens match too, so look before calling it a duplicate."""
+    fa = [f for f in _frames(a) if "x" not in f]
+    fb = [f for f in _frames(b) if "x" not in f]
+    if not fa or not fb:
+        return 0.0
+    # near-uniform frames (black, loading screens) carry no information
+    fa = [f for f in fa if f not in ("0" * 16, "f" * 16)]
+    if not fa:
+        return 0.0
+    return sum(1 for x in fa if min(hamming(x, y) for y in fb) <= near) / len(fa)
+
+
 # --------------------------------------------------------------------------- relevance
 def game_names():
     try:
@@ -396,7 +458,7 @@ def fingerprint(p, size, reg):
     elif k in ("doc", "code") and size <= 2_000_000 and ext != ".pdf":
         extra["text_norm"], extra["shingles"] = text_shingles(p)
     elif k == "video":
-        extra["video_fp"] = None if ffmpeg_ok() else "pending: ffmpeg not installed"
+        extra["video_fp"] = (video_fp(p) or "pending: ffmpeg could not read it") if ffmpeg_ok() else "pending: ffmpeg not installed"
     return fid, extra
 
 
@@ -461,6 +523,12 @@ def relations(reg):
             d = image_distance(imgs[i][1]["dhash"], imgs[j][1]["dhash"])
             if d <= NEAR_IMAGE:
                 near.append({"a": imgs[i][0], "b": imgs[j][0], "kind": "image", "distance": d})
+    vids = [(k, v) for k, v in reg.items() if (v.get("video_fp") or "")[:1] not in ("", "p")]
+    for i in range(len(vids)):
+        for j in range(i + 1, len(vids)):
+            d = video_distance(vids[i][1]["video_fp"], vids[j][1]["video_fp"])
+            if d is not None and d <= NEAR_VIDEO:
+                near.append({"a": vids[i][0], "b": vids[j][0], "kind": "video", "distance": d})
     texts = [(k, v) for k, v in reg.items() if v.get("shingles")]
     for i in range(len(texts)):
         for j in range(i + 1, len(texts)):

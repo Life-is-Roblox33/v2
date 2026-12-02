@@ -49,6 +49,8 @@ def main():
         return 0
     tmp = Path(tempfile.mkdtemp(prefix="upload-batch-test-"))
     os.environ["ROBLOX_MEDIA_INTAKE"] = str(tmp / "intake")
+    os.environ["STUDIO_INTEL"] = str(tmp / "intel")  # never read the real private notes
+    os.environ["STUDIO_DEVELOPER"] = "tester"  # never ask GitHub who we are
     import upload_batch as ub
     import research_index as ri
     try:
@@ -84,6 +86,14 @@ def main():
         # --- idempotent: the same upload again adds nothing
         again = ub.scaffold(note, "@creator", [str(f) for f in files], out=lambda *_: None)
         check("re-running scaffold on the same upload adds no rows", again == 0 and note.read_text(encoding="utf-8") == text)
+        check("scaffold records one provenance row", text.count("| chat upload |") == 1, text)
+
+        # --- an unfilled row (interrupted analysis) is reported as incomplete, then exact once filled
+        res = ub.classify([a])
+        check("an unfilled row is 'incomplete' (resume it)", res[0]["class"] == "incomplete", res)
+        note.write_text(note.read_text(encoding="utf-8").replace("(subject)", "shop UI").replace("(outcome)", "noted"),
+                        encoding="utf-8")
+        text = note.read_text(encoding="utf-8")
 
         # --- a later upload is compared against the note
         res = ub.classify([a, up / "a_small.jpg"])

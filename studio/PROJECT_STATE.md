@@ -5,7 +5,7 @@ tags: [studio, state]
 
 # Project state
 
-**Last updated:** 2026-12-01 by username34577's Claude (task #17, media intake + workspace audit)
+**Last updated:** 2026-12-02 by username34577's Claude (automatic media learning, both developers)
 
 Keep this page short (CI fails above 150 lines). Facts only, each with where it was verified. Details go in game docs, DECISIONS or handoffs.
 
@@ -22,7 +22,7 @@ Keep this page short (CI fails above 150 lines). Facts only, each with where it 
 | Milestone: two PCs as one studio | **Not demonstrated yet**: run studio/INTEGRATION_TEST.md after djacheta's onboarding | - |
 | Validation | Adversarial review + verified/untested matrix | `reviews/2026-12-01-collaboration-infrastructure-adversarial-review.md` |
 | Media intake | Private, outside git (`media_intake.py`); everything starts private, only `promote` publishes one public-safe image. Owner PC: no Roblox screenshots found; 7 recordings wait for ffmpeg | test_media_intake 37/37 (task #17) |
-| Chat screenshot research | Attach screenshots in a Claude chat, `/research-screenshots` (`upload_batch.py` on top of `media_intake.py`): exact / similar / in-batch by hash, same-subject by looking; only fingerprints and findings are committed. First batch: `research/TikTok Notes/screenshots-2026-12-01.md` | test_upload_batch 17/17 (needs PR #18 first) |
+| Automatic media learning | Attach screenshots or videos in a Claude Code session: the prompt hook flags and pre-scans them, `upload_batch.py` dedups (exact / similar / overlap / incomplete; video fingerprints via ffmpeg), records provenance and classification, stages non-public findings in the local private studio-intel folder (not shared until the owner creates the private repo), audits duplicate rows in CI; the session hook lists recent research by contributor. Guide: `studio/MEDIA_LEARNING.md`. Live Windows and Android runs still to do | test_media_learning 37/37, test_upload_batch 19/19 (simulated developers, real files/ffmpeg/git) |
 | Workspaces (owner PC) | New clone `~/GitHub/v2-vault`. V2_REPO, LihFolk marketplace and Studio MCP still point at the old OneDrive clone, and the guard hooks are off in the new clone (owner approval pending) | task #17 audit |
 | Obsidian Git | Vault root = whole repo; auto-commits every 10 min to the checked-out branch. Guard hooks now keep source off main; separate sync clone waits for approval | studio/OBSIDIAN_SYNC.md |
 

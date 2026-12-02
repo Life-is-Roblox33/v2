@@ -53,6 +53,10 @@ Impact: Obsidian now shows the `v2-notes` copy; game code there is read-only in 
 - Private media never sits in this clone: it goes to the local intake outside git (see the research hub, *Local media intake*).
 - Phase 2 (a separate notes-only clone with automatic sync) is still available if hands-free sync is wanted again; don't run automatic sync in the dev clone.
 
+## One vault for public, private and game knowledge (prepared 2026-12-02)
+
+The v2 clone stays the only vault. Private knowledge joins it by a **git-ignored link**, not a second vault: `python "research/Roblox Game Research/_tools/upload_batch.py" intel link` makes `studio-intel/` (a Windows junction or a symlink) point at `~/GitHub/studio-intel`, the private notes repo. Obsidian indexes it in the same graph and search; git in v2 ignores it (`/studio-intel` in `.gitignore`), so nothing private can be committed to the public repo, and the private repo keeps its own history, branches and recovery. Suggested graph group: `path:studio-intel` (orange `#E67E22`, private studio intelligence), placed first. Private game repos can be linked the same way when wanted. Media-learning workflow: [MEDIA_LEARNING](MEDIA_LEARNING.md).
+
 ## Graph View colour groups (local setting; configured on the owner PC)
 
 Graph View groups are stored in the vault's local `.obsidian/graph.json`, which is git-ignored and rewritten by Obsidian while it's open. Add them by hand in Obsidian: **Graph view → Settings (gear) → Groups → New group**, in this order (the first match wins):
