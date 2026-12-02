@@ -42,3 +42,10 @@ Finish on the Windows PC what the cloud session could not: CI, review, Windows v
 - `/studio-intel` junction is excluded locally in `.git/info/exclude` too, so it stays ignored on branches whose `.gitignore` lacks it (main until PR #20 merges).
 - Obsidian global config: `cli: true` added (backup `obsidian.json.pre-cli`).
 - The marketplace serves the clone's working tree: plugin 2.6.0 came from this branch before merge.
+
+## Session 2 (same day): finishing items
+- **Verified, real:** Obsidian local graph of a private note rendered in Obsidian (screenshot via its CLI) with edges to public notes; backlinks shown. Leak guard `private-paths` refused a `git add -f` gitlink and a copied private file at commit (throwaway clone); pre-push and CI run it too. Sync failure logging and recovery with real git (local bare remote): failed push logged with trigger, finding kept, pushed at next session start. Plugin 2.6.1 installed from this branch.
+- **Not verified:** the hourly scheduled task. Task Scheduler reports success (result 0) for it and even for a trivial `cmd /c echo` task, yet no output appears, in the same Windows session and user; Task Scheduler history is off and needs admin to inspect. Possibly a security policy on task-launched processes. Session start/end sync (verified) do not depend on it.
+- Competitive research is private by default (`scaffold` → studio-intel; `--public` opt-in).
+- Live-test kit: `~\Roblox Media Intake\Pending Analysis\live-test\` (screenshot + 20 s clip from own recordings); checklist in MEDIA_LEARNING → Live tests.
+- Still blocked: GitHub Actions disabled for v2 (HTTP 422 on dispatch; repo setting reads enabled), so no CI and no merge of PR #20; branch protection waits for it.
