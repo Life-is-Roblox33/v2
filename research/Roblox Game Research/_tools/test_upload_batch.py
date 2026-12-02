@@ -8,6 +8,8 @@ Image checks need Pillow; without it they are reported as SKIP (not as passes).
 import os
 import random
 import shutil
+import stat
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -123,8 +125,56 @@ def main():
         # --- pending (PC side): nothing in the local intake yet
         missing, unmarked = ub.pending(out=lambda *_: None)
         check("pending lists every cited screenshot missing locally", len(missing) == 4 and unmarked == [])
+
+        # --- review fixes (PR #20, 2026-12-02) -----------------------------------------------------------
+        # private notes need a real clone first (else they never reach the other developer)
+        intel = Path(os.environ["STUDIO_INTEL"])
+        try:
+            ub.scaffold("research/Games/X.md", "@c", [str(a)], out=lambda *_: None, cls="private", private=True)
+            check("scaffold --private refuses before `intel init`", False)
+        except SystemExit as ex:
+            check("scaffold --private refuses before `intel init`", "intel init" in str(ex) and not intel.exists())
+        # git never walks up from the private folder into an enclosing repository
+        outer = tmp / "outer"
+        (outer / "inner").mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(outer)], check=True)
+        os.environ["STUDIO_INTEL"] = str(outer / "inner")
+        code, _ = ub.git_out(outer / "inner", "rev-parse", "--show-toplevel")
+        check("git commands in the private folder never act on an enclosing repo", code != 0)
+        os.environ["STUDIO_INTEL"] = str(intel)
+        # a private note in a deeper folder is still seen by the duplicate check
+        deep = intel / "research" / "Roblox Game Research" / "Games"
+        deep.mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(intel)], check=True)
+        sha = ub.mi.full_sha(a).split(":", 1)[1]
+        (deep / "Deep.md").write_text(f"| 01 | @c | shop | sha256:{sha} |  | seen |\n", encoding="utf-8")
+        check("private notes in subfolders are found by the duplicate check", sha in ub.prior())
+        # an @-mention of a project file is not an upload; the same file outside the project is
+        proj = tmp / "proj"
+        (proj / "assets").mkdir(parents=True)
+        shutil.copy(a, proj / "assets" / "shop.png")
+        att = ub.attachments("make the button match @assets/ui/../shop.png", cwd=str(proj))
+        att2 = ub.attachments("make the button match @assets/shop.png", cwd=str(proj))
+        att3 = ub.attachments(f'@"{a}"', cwd=str(proj))
+        check("@-mention of a project file is not an attachment", not att2["media"] and not att["media"], str(att2))
+        check("@-marked upload outside the project is an attachment", att3["media"] == [str(a)], str(att3))
+        # the hook never blows its timeout: past the budget files are listed as not pre-scanned
+        ctx = ub.attachment_context({"prompt": f'@"{a}"', "cwd": str(proj)}, budget_s=-1)
+        check("hook stops pre-scanning when its time budget is spent", "not pre-scanned" in ctx, ctx[-300:])
+        # two researched rows for one fingerprint inside the SAME public note are caught by audit
+        dup = notes / "Dup.md"
+        dup.write_text(f"| 01 | @c | a | sha256:{sha} |  | x |\n| 02 | @c | a | sha256:{sha} |  | y |\n", encoding="utf-8")
+        check("audit catches duplicate rows inside one note", any("twice in" in p for p in ub.audit(out=lambda *_: None)))
+        dup.unlink()
+        # intel pull/sync report failure through the exit code
+        code = ub.main(["intel", "sync"])
+        check("intel sync without a remote exits non-zero", code == 2)
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        def writable(func, p, _exc):  # Windows: git object files are read-only
+            os.chmod(p, stat.S_IWRITE)
+            func(p)
+        if tmp.exists():
+            shutil.rmtree(tmp, **({"onexc": writable} if sys.version_info >= (3, 12) else {"onerror": writable}))
         check("temp folder removed", not tmp.exists())
     fails, skips = results.count("FAIL"), results.count("SKIP")
     print(f"\n{len(results) - fails - skips}/{len(results)} passed, {skips} skipped, {fails} failed")

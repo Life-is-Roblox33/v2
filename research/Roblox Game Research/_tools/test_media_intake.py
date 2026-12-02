@@ -67,7 +67,7 @@ def main():
     except ImportError:
         have_pil = False
     tmp = Path(tempfile.mkdtemp(prefix="intake-test-"))
-    intake, src = tmp / "intake", tmp / "Captures"
+    intake, src = tmp / "Roblox Media Intake", tmp / "Captures"  # real default name: catches path-based relevance
     env = {"ROBLOX_MEDIA_INTAKE": str(intake), "MEDIA_INTAKE_FAKE_PHONE": "none", "MEDIA_INTAKE_MIN_FREE_GB": "0.001"}
     try:
         # --- setup and refusal inside a git work tree
@@ -180,6 +180,29 @@ def main():
         e = next(v for v in reg.values() if v["bytes"] == big.stat().st_size)
         check("copy of a large recording is grouped as an exact duplicate", len(e["paths"]) == 2, str(e))
 
+        # --- same quick fingerprint, different content: split after a full-hash check
+        def sampled_same(path, marker):
+            size = 70 * (1 << 20)
+            with open(path, "wb") as f:
+                f.truncate(size)
+                f.seek(10 * (1 << 20))  # outside the three 4 MB samples (start, middle, end)
+                f.write(marker)
+        sampled_same(src / "pack_a.zip", b"A")
+        sampled_same(src / "pack_b.zip", b"B")
+        run(env, "scan")
+        reg = reg_of(intake)
+        ab = [v for v in reg.values() if any(p.endswith(("pack_a.zip", "pack_b.zip")) for p in v["paths"])]
+        check("different files with equal quick fingerprints are split by full hash", len(ab) == 2 and
+              all(len(v["paths"]) == 1 for v in ab), json.dumps([v["paths"] for v in ab]))
+        r = run(env, "scan")
+        check("confirmed full hashes are not recomputed", "0 file(s) hashed" in r.stdout, r.stdout)
+
+        # --- files in the intake are not 'roblox' just because the folder is named Roblox Media Intake
+        (intake / "Pending Analysis" / "IMG_2041.jpg").write_bytes(b"\xff\xd8 personal photo bytes")
+        run(env, "scan")
+        e = next(v for v in reg_of(intake).values() if any(p.endswith("IMG_2041.jpg") for p in v["paths"]))
+        check("intake file without Roblox evidence needs a relevance check", e["relevance"] == "unknown", e["relevance"])
+
         # --- interrupted analysis resumes
         for i in range(30):
             (src / f"Roblox clip {i}.txt").write_text(f"clip {i} unique content {os.urandom(8).hex()}")
@@ -257,6 +280,27 @@ def main():
         (intake / "_state" / ".lock").unlink()
         r = run(env, "scan")
         check("runs again once the lock is released", r.returncode == 0, r.stdout + r.stderr)
+
+        # --- a locked/vanishing file is skipped, the scan finishes, and it is retried next run
+        (src / "Roblox recording in progress.mp4").write_bytes(b"\x00" * 1000)
+        real_fp = mi.fingerprint
+
+        def locked(p, size, reg):
+            if "in progress" in p.name:
+                raise PermissionError("being written")
+            return real_fp(p, size, reg)
+        mi.fingerprint = locked
+        try:
+            res = mi.scan(out=lambda *_: None)
+        finally:
+            mi.fingerprint = real_fp
+        check("locked file is skipped without stopping the scan", res["complete"] and len(res["skipped"]) == 1, str(res))
+        res = mi.scan(out=lambda *_: None)
+        check("skipped file is picked up on the next run", res["hashed"] >= 1 and not res["skipped"], str(res))
+
+        # --- typos in mark values are refused (they would drop items from every counter)
+        r = run(env, "mark", img, "--relevance", "Roblox")
+        check("mark refuses an unknown relevance value", r.returncode != 0 and "must be one of" in (r.stdout + r.stderr))
 
         # --- status is cheap and read-only
         before = snapshot(intake)

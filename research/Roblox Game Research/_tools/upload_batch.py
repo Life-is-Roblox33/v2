@@ -73,13 +73,24 @@ def intel_dirs():
 
 
 def note_files(private=True):
+    """Public: the fixed note folders. Private: every note anywhere under studio-intel/research (check_note_path
+    accepts any depth there, so the duplicate check, `incomplete` and `recent` must see every depth too)."""
     seen = set()
-    for d in NOTE_DIRS + (intel_dirs() if private else []):
-        if d.exists():
-            for p in sorted(d.glob("*.md")):
-                if p.name not in SKIP_NOTES and p.resolve() not in seen:
-                    seen.add(p.resolve())
-                    yield p
+    groups = [(d, d.glob("*.md")) for d in NOTE_DIRS if d.exists()]
+    base = intel_root() / "research"
+    if private and base.exists():
+        groups.append((base, base.rglob("*.md")))
+    for _d, found in groups:
+        for p in sorted(found, key=lambda q: q.as_posix()):
+            if p.name not in SKIP_NOTES and p.resolve() not in seen:
+                seen.add(p.resolve())
+                yield p
+
+
+def own_repo(root):
+    """True only if `root` is itself a git repository (has its own .git). git would otherwise walk up and act on
+    an enclosing repository (a game repo, a dotfiles home), committing and pushing private notes there."""
+    return (Path(root) / ".git").exists()
 
 
 def is_private_note(path):
@@ -297,6 +308,9 @@ def scaffold(note, creator, args, out=print, contributor=None, source="chat uplo
         raise SystemExit(f"refused: --class must be one of {', '.join(CLASSES)}")
     if cls != "public-safe" and not private:
         raise SystemExit(f"refused: {cls} findings never go into the public repo; pass --private (studio-intel)")
+    if private and not own_repo(intel_root()):
+        raise SystemExit(f"refused: {intel_root()} is not set up yet: run `upload_batch.py intel init` first, so "
+                         "private notes land in the clone of the private repo (and reach the other developer)")
     note = check_note_path(note, private)
     if not note.exists():
         note.parent.mkdir(parents=True, exist_ok=True)
@@ -348,7 +362,11 @@ def probe(path):
         return {}
     st = d.get("streams", [])
     v = next((x for x in st if x.get("codec_type") == "video"), {})
-    return {"duration_s": float((d.get("format") or {}).get("duration") or 0), "width": v.get("width"),
+    try:  # streamed/phone webm and mkv report "N/A"
+        dur = float((d.get("format") or {}).get("duration") or 0)
+    except ValueError:
+        dur = 0.0
+    return {"duration_s": dur, "width": v.get("width"),
             "height": v.get("height"), "audio": any(x.get("codec_type") == "audio" for x in st)}
 
 
@@ -418,6 +436,10 @@ FAILED = re.compile(r"\[(?:\d+ (?:of \d+ )?)?attachments? did not arrive\]|\[att
                     r"\[A file could not be saved[^\]]*\]|\[a message takes at most \d+ attachments\]")
 
 
+UPLOAD_DIR = re.compile(r"/(uploads?|attachments?|image-cache)/", re.I)  # where sessions save uploaded files
+PRESCAN_BYTES = 400 * 1024 * 1024  # the prompt hook times out at 30 s (15 s in the plugin): hash at most this much
+
+
 def attachments(prompt, session_id=None, cwd=None):
     """What a user prompt attached, from its text: cloud and app sessions prefix each saved upload as @"<path>";
     the CLI shows a pasted image as [Image #N] (no path in the prompt); dragged files arrive as plain paths."""
@@ -434,9 +456,12 @@ def attachments(prompt, session_id=None, cwd=None):
             if q.is_file() and p in marked:
                 other.append(str(q))
             continue
+        inside = bool(repo) and (repo == q.resolve() or repo in q.resolve().parents)
         if p not in marked:  # a plain path in the text: only a real file outside the project counts (dragged in)
-            if not q.is_file() or (repo and (repo == q.resolve() or repo in q.resolve().parents)):
+            if not q.is_file() or inside:
                 continue
+        elif inside and not UPLOAD_DIR.search(q.resolve().as_posix()):
+            continue  # "@assets/ui/shop.png" is an ordinary mention of a project file, not an upload
         (media if q.is_file() else missing).append(str(q))
     pasted = sorted({int(n) for n in PASTED.findall(prompt)})
     cached = []
@@ -457,13 +482,20 @@ def attachment_context(event, budget_s=8.0):
         return ""
     files = [Path(p) for p in att["media"] + [f for f in att["pasted_files"] if f not in att["media"]]]
     start, lines = time.monotonic(), []
-    scannable = [f for f in files if not is_video(f) or f.stat().st_size <= 300 * 1024 * 1024]
-    res = []
-    if scannable:
+    # pre-scan file by file while the time and byte budgets last; the rest is listed as not pre-scanned, so the
+    # hook always answers before its timeout (a killed hook would leave Claude with no media instructions at all)
+    scannable, res, used = [], [], 0
+    for f in files:
+        size = f.stat().st_size
+        if (is_video(f) and size > 300 * 1024 * 1024) or used + size > PRESCAN_BYTES or \
+                time.monotonic() - start > budget_s:
+            continue
         try:
-            res = classify(scannable, fast=True)
+            res += classify([f], fast=True)
+            scannable.append(f)
+            used += size
         except Exception as e:  # never break the prompt
-            lines.append(f"(pre-scan failed: {e}; run `upload_batch.py scan` yourself)")
+            lines.append(f"(pre-scan failed for {f.name}: {e}; run `upload_batch.py scan` yourself)")
     nv = sum(is_video(f) for f in files)
     head = (f"Media attached: {len(files) - nv} image(s), {nv} video(s)"
             + (f", {len(att['pasted'])} pasted image(s)" + ("" if att["pasted_files"] else " with no file path") if att["pasted"] else "")
@@ -476,7 +508,7 @@ def attachment_context(event, budget_s=8.0):
         lines.append(f"- {f} -> {r['kind']} {r['class']}" + (f" {r['match']}" if r["match"] else ""))
     for f in files:
         if f not in scannable:
-            lines.append(f"- {f} -> video over 300 MB: run `upload_batch.py scan` (not pre-scanned)")
+            lines.append(f"- {f} -> not pre-scanned (big file or hook time budget): run `upload_batch.py scan`")
     if any(r["kind"] == "video" for r in res):
         lines.append("Videos were matched by SHA-256 only here; `upload_batch.py scan` adds the video fingerprint, "
                      "`upload_batch.py frames <video>` extracts timestamped frames. Report how much you inspected.")
@@ -517,11 +549,13 @@ def audit(out=print):
         for line in path.read_text(encoding="utf-8").splitlines():
             if not line.lstrip().startswith("|") or not is_primary(line):
                 continue
-            for sha, *_ in FP.findall(line):
-                if sha in first and first[sha] != path.stem:
-                    problems.append(f"sha256:{sha[:12]} has researched rows in [[{first[sha]}]] and [[{path.stem}]]: "
-                                    "keep one, make the other Relation `exact:<sha prefix>`")
-                first.setdefault(sha, path.stem)
+            for sha in {s for s, *_ in FP.findall(line)}:
+                if sha in first:  # keyed on the full path: same-note duplicates and same-named notes both count
+                    where = "twice in" if first[sha] == path else "in"
+                    problems.append(f"sha256:{sha[:12]} has researched rows {where} [[{Path(first[sha]).stem}]]"
+                                    + ("" if first[sha] == path else f" and [[{path.stem}]]")
+                                    + ": keep one, make the other Relation `exact:<sha prefix>`")
+                first.setdefault(sha, path)
     for p in problems:
         out(p)
     out(f"audit: {len(first)} fingerprint(s), {len(problems)} duplicate researched row(s)")
@@ -570,8 +604,11 @@ INTEL_GITIGNORE = "".join(f"*{e}\n" for e in sorted(MEDIA)) + ".obsidian/workspa
 
 
 def git_out(cwd, *args):
+    env = dict(os.environ)
+    if Path(cwd).resolve() == intel_root():  # never let git walk up into an enclosing repository
+        env["GIT_CEILING_DIRECTORIES"] = str(intel_root().parent)
     try:
-        r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=30)
+        r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=30, env=env)
         return r.returncode, (r.stdout if r.returncode == 0 else r.stdout + r.stderr).strip()
     except (OSError, subprocess.TimeoutExpired):
         return 1, ""
@@ -585,6 +622,18 @@ def intel(cmd, out=print):
         code, msg = git_out(root.parent if root.parent.exists() else Path.home(), "clone", INTEL_URL, str(root))
         out(f"cloned {INTEL_URL} -> {root}" if code == 0 else
             f"could not clone {INTEL_URL} (no access yet? ask the owner): creating a local-only folder instead")
+    elif cmd == "init" and not own_repo(root):
+        # the folder exists (e.g. an early `scaffold --private`) but is not a clone: turn it into one in place.
+        # Local notes stay; a checkout that would overwrite one stops and is reported, nothing is lost.
+        git_out(root, "init", "-b", "main")
+        git_out(root, "remote", "add", "origin", INTEL_URL)
+        if git_out(root, "fetch", "--quiet", "origin")[0] == 0:
+            code, msg = git_out(root, "checkout", "-t", "origin/main")
+            out(f"attached {root} to {INTEL_URL}" if code == 0 else
+                f"fetched {INTEL_URL}, but local files conflict with it ({msg[:200]}); move them aside and rerun init")
+        else:
+            git_out(root, "remote", "remove", "origin")
+            out(f"could not reach {INTEL_URL} (no access yet? ask the owner): keeping a local-only folder")
     if cmd == "init" and git_out(root, "remote", "get-url", "origin")[0] != 0:  # a clone brings its own layout
         for d in ("research/TikTok Notes", "research/Games"):
             (root / d).mkdir(parents=True, exist_ok=True)
@@ -757,7 +806,10 @@ def main(argv):
     elif cmd == "recent":
         recent(int(opts.get("--days", 7)))
     elif cmd == "intel":
-        intel(rest[0] if rest else "status")
+        res = intel(rest[0] if rest else "status")
+        if isinstance(res, str):  # pull / sync report a status: print it, and fail on anything but success
+            print(f"studio-intel {rest[0]}: {res}")
+            return 0 if res in ("synchronized", "up to date") else 2
     else:
         raise SystemExit(f"unknown command {cmd}; see --help")
     return 0

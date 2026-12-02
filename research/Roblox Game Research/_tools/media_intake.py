@@ -57,6 +57,8 @@ AUDIO = {".wav", ".mp3", ".ogg", ".flac"}
 ARCHIVE = {".zip", ".7z", ".rar"}
 ALL_EXT = IMAGE | VIDEO | DOC | CODE | MODEL | AUDIO | ARCHIVE
 CLASSES = ["public-safe", "private", "confidential", "sensitive"]
+RELEVANCE = ["roblox", "unrelated", "unknown"]
+ANALYSIS = ["none", "partial", "full"]
 QUICK_LIMIT = 64 * 1024 * 1024  # bigger files get a quick fingerprint first
 CHUNK = 4 * 1024 * 1024
 NEAR_IMAGE = 6  # dHash Hamming distance (of 64 bits) that counts as a near duplicate
@@ -127,10 +129,16 @@ class Lock:
         self.path = state_dir() / ".lock"
 
     def __enter__(self):
+        check_root()  # never create _state inside a git work tree
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        if self.path.exists() and time.time() - self.path.stat().st_mtime < LOCK_STALE_S:
+        if self.path.exists() and time.time() - self.path.stat().st_mtime >= LOCK_STALE_S:
+            self.path.unlink()  # stale: its run died hours ago
+        try:  # atomic: two runs starting together cannot both get it
+            fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
             raise SystemExit(f"busy: another intake run holds {self.path} (delete it if no run is active)")
-        self.path.write_text(f"{os.getpid()} {now()}\n", encoding="utf-8")
+        with os.fdopen(fd, "w") as f:
+            f.write(f"{os.getpid()} {now()}\n")
         return self
 
     def __exit__(self, *exc):
@@ -316,6 +324,8 @@ def video_fp(path, samples=VIDEO_SAMPLES):
             for x in range(8):
                 bits = (bits << 1) | (px[y * 9 + x] > px[y * 9 + x + 1])
         out.append(f"{bits:016x}")
+    if all(f == "x" * 16 for f in out):  # nothing decoded: report 'could not read', never store an all-x fingerprint
+        return None
     return "".join(out)
 
 
@@ -355,9 +365,13 @@ def game_names():
         return {}
 
 
-def guess_relevance(path, games):
-    """Filename/folder evidence only. 'unknown' means a person or a vision pass must look at it."""
-    s = str(path)
+def guess_relevance(path, games, rel_to=None):
+    """Filename/folder evidence only. 'unknown' means a person or a vision pass must look at it.
+    Only the path below its source folder counts: the intake root itself is named "Roblox Media Intake"."""
+    try:
+        s = str(path.relative_to(rel_to)) if rel_to else path.name
+    except ValueError:
+        s = path.name
     for name, g in games.items():
         for cand in [name] + g["aliases"]:
             if len(ri.norm(cand)) >= 4 and ri.norm(cand) in ri.norm(path.name):
@@ -378,7 +392,7 @@ def scan(budget_s=300, max_files=None, sources=None, out=print):
         {"path": str(root / c), "filter": "all", "intake": True} for c in CATEGORIES]
     games = game_names()
     repo_hashes = {v["sha256"]: k for k, v in load_json(ri.REGISTRY, {}).items()}
-    start, done, new, seen = time.time(), 0, 0, set()
+    start, done, new, seen, skipped = time.time(), 0, 0, set(), []
     complete = True
     for src in srcs:
         for p in iter_files(src["path"], src.get("filter", "all")):
@@ -393,12 +407,25 @@ def scan(budget_s=300, max_files=None, sources=None, out=print):
                 e = reg[c["id"]]
                 never_tried = e.get("video_fp") in (None, "pending: ffmpeg not installed")  # absent: scanned before video_fp
                 if e.get("kind") == "video" and never_tried and ffmpeg_ok():  # ffmpeg arrived after the first scan
+                    # 12 ffmpeg seeks per recording: counted against the same time/file budget and checkpointed
+                    # like normal hashing, so a big backlog can't overrun the budget or be lost to Ctrl-C
+                    if (time.time() - start > budget_s) or (max_files is not None and done >= max_files):
+                        complete = False
+                        break
                     e["video_fp"] = video_fp(p) or "pending: ffmpeg could not read it"  # tried once, not on every scan
+                    done += 1
+                    if done % 25 == 0:
+                        save_json(state_dir() / "registry.json", reg)
+                        save_json(state_dir() / "scan-cache.json", cache)
                 continue  # otherwise unchanged since the last run
             if (time.time() - start > budget_s) or (max_files is not None and done >= max_files):
                 complete = False
                 break
-            entry_id, extra = fingerprint(p, st.st_size, reg)
+            try:
+                entry_id, extra = fingerprint(p, st.st_size, reg)
+            except OSError as ex:  # locked (still recording), vanished: skip, retry next run
+                skipped.append(f"{p} ({ex.__class__.__name__})")
+                continue
             if c and c["id"] != entry_id and c["id"] in reg:  # same path, new content: an updated version
                 old = reg[c["id"]]
                 if key in old["paths"]:
@@ -406,7 +433,7 @@ def scan(budget_s=300, max_files=None, sources=None, out=print):
                 old["superseded_by"] = entry_id
             e = reg.get(entry_id)
             if not e:
-                rel_guess, game = guess_relevance(p, games)
+                rel_guess, game = guess_relevance(p, games, None if src.get("intake") else Path(src["path"]))
                 e = reg[entry_id] = {"kind": kind_of(p.suffix.lower()), "bytes": st.st_size, "first_seen": now(),
                                      "paths": [], "relevance": rel_guess, "relevance_from": "filename", "game": game,
                                      "class": "private", "analysis": "none", "notes": []}
@@ -435,17 +462,20 @@ def scan(budget_s=300, max_files=None, sources=None, out=print):
         for v in reg.values():
             if v["paths"]:
                 v.pop("missing_since", None)
-    resolve_quick_collisions(reg)
-    moved = move_intake_duplicates(root, reg, cache)
+    resolve_quick_collisions(reg, cache, skipped)
+    # duplicates are moved only after a complete scan: an unreached, edited file may still be listed under old content
+    moved = move_intake_duplicates(root, reg, cache, skipped) if complete else []
     save_json(state_dir() / "registry.json", reg)
     save_json(state_dir() / "scan-cache.json", cache)
     save_json(state_dir() / "last-scan.json", {"at": now(), "hashed": done, "new": new, "complete": complete,
-                                               "seconds": round(time.time() - start, 1)})
+                                               "skipped": skipped, "seconds": round(time.time() - start, 1)})
     out(f"scan: {done} file(s) hashed, {new} new, {len(reg)} distinct item(s)"
-        + ("" if complete else f"  (stopped at the time/file budget: run scan again to resume)"))
+        + ("" if complete else "  (stopped at the time/file budget: run scan again to resume)"))
     for m in moved:
         out(f"duplicate {m}")
-    return {"hashed": done, "new": new, "complete": complete, "moved": moved}
+    for s in skipped:
+        out(f"skipped   {s}: retried next run")
+    return {"hashed": done, "new": new, "complete": complete, "moved": moved, "skipped": skipped}
 
 
 def fingerprint(p, size, reg):
@@ -466,39 +496,71 @@ def fingerprint(p, size, reg):
     return fid, extra
 
 
-def resolve_quick_collisions(reg):
-    """Quick fingerprints are exact in practice; they are confirmed with a full SHA-256 only when a
-    same-size full hash exists to compare against (reads big files once, and only when it matters)."""
-    by_size = {}
-    for k, v in reg.items():
-        by_size.setdefault(v["bytes"], []).append(k)
-    for size, ids in by_size.items():
-        if len(ids) < 2 or not any(i.startswith("qfp:") for i in ids):
-            continue
-        for i in [i for i in ids if i.startswith("qfp:")]:
-            e = reg[i]
-            live = [p for p in e["paths"] if Path(p).exists()]
-            if not live:
+def resolve_quick_collisions(reg, cache, skipped):
+    """A quick fingerprint shared by several paths is confirmed with a full SHA-256 of each path (once per
+    path+size+mtime). Paths whose full hashes differ are split into their own entries: same samples is not
+    proof of same content. A single-path quick entry is never fully read."""
+    for i in [k for k, v in list(reg.items()) if k.startswith("qfp:") and len(v["paths"]) > 1]:
+        e = reg[i]
+        confirmed = e.setdefault("path_sha256", {})
+        for p in e["paths"]:
+            c = cache.get(p, {})
+            stamp = f"{c.get('size')}:{c.get('mtime')}"
+            if confirmed.get(p, {}).get("stamp") == stamp:
                 continue
-            sha = full_sha(Path(live[0]))
-            if sha in reg and sha != i:
-                reg[sha]["paths"] = sorted(set(reg[sha]["paths"]) | set(e["paths"]))
-                reg.pop(i)
-            else:
-                e["sha256_confirmed"] = sha
+            try:
+                confirmed[p] = {"sha256": full_sha(Path(p)), "stamp": stamp}
+            except OSError as ex:
+                skipped.append(f"{p} (full hash: {ex.__class__.__name__})")
+        groups = {}
+        for p in e["paths"]:
+            if p in confirmed:
+                groups.setdefault(confirmed[p]["sha256"], []).append(p)
+        if len(groups) <= 1:
+            continue
+        keep = max(groups.values(), key=len)
+        for sha, paths in groups.items():
+            if paths is keep:
+                continue
+            new_e = {k: v for k, v in e.items() if k not in ("paths", "path_sha256", "notes")}
+            new_e.update({"paths": paths, "notes": [f"{now()[:10]} split from {i[:20]}: same quick fingerprint, "
+                                                     "different full hash"], "path_sha256": {p: confirmed[p] for p in paths}})
+            reg[sha] = new_e
+            for p in paths:
+                e["paths"].remove(p)
+                confirmed.pop(p, None)
+                if p in cache:
+                    cache[p]["id"] = sha
 
 
-def move_intake_duplicates(root, reg, cache):
+def unchanged_since_scan(p, cache):
+    c = cache.get(p)
+    try:
+        st = Path(p).stat()
+    except OSError:
+        return False
+    return bool(c) and c["size"] == st.st_size and c["mtime"] == int(st.st_mtime)
+
+
+def move_intake_duplicates(root, reg, cache, skipped):
     """A second copy of the same content inside the intake folder goes to Duplicate Candidates/ (never deleted).
-    Copies outside the intake folder are left where they are and only reported."""
+    Copies outside the intake folder are left where they are and only reported. A quick-fingerprint group moves
+    only after its full hashes were confirmed; any file changed since it was hashed is left alone."""
     moved = []
     dup_dir = root / "Duplicate Candidates"
-    for e in reg.values():
-        inside = [p for p in e["paths"] if Path(p).exists() and is_under(Path(p), root) and not is_under(Path(p), dup_dir)]
+    for k, e in reg.items():
+        inside = [p for p in e["paths"] if unchanged_since_scan(p, cache) and is_under(Path(p), root)
+                  and not is_under(Path(p), dup_dir)]
+        if k.startswith("qfp:"):
+            inside = [p for p in inside if p in e.get("path_sha256", {})]
         for p in inside[1:]:  # keep the first copy; an external original (e.g. Videos\Captures) is never touched
             dest = ri.unique_path(dup_dir / Path(p).name)
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(p, dest)
+            try:
+                shutil.move(p, dest)
+            except OSError as ex:  # open in a viewer: leave it, report it
+                skipped.append(f"{p} (move: {ex.__class__.__name__})")
+                continue
             e["paths"][e["paths"].index(p)] = str(dest)
             c = cache.pop(p, None)
             if c:
@@ -684,7 +746,9 @@ def phone(do_import=False, since=None, match="roblox", list_only=False, out=prin
             f"{sum(r['state'] == 'already registered' for r in rows)} already registered (list: _reports/Phone Candidates.md). "
             f"Import with: media_intake.py phone --import [--since YYYY-MM-DD] [--match REGEX]")
         return info
-    est = sum(r["bytes"] for r in phone_walk(info, root, since_ps, match, copy=False) if r["state"] == "new")
+    cands = [r for r in phone_walk(info, root, since_ps, match, copy=False) if r["state"] == "new"]
+    # a file the phone reports as 0 bytes has an unknown size: assume a long recording (2 GB) for the space check
+    est = sum(r["bytes"] if r["bytes"] > 0 else 2 << 30 for r in cands)
     ensure_space(root, est)
     rows = phone_walk(info, root, since_ps, match, copy=True)
     imported = sum(r["state"] == "copied" for r in rows)
@@ -706,8 +770,16 @@ def phone_walk(info, root, since, match, copy):
             target = root / ("Android Recordings" if re.search(r"record|movies", folder, re.I) else "Android Screenshots")
             target.mkdir(parents=True, exist_ok=True)
             ps = phone_script(d["device"], d["storage"], folder, target, since, copy, known_file, match)
-            r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=3600)
-            for line in r.stdout.splitlines():
+            try:
+                r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
+                                   timeout=6 * 3600)
+                stdout, problem = r.stdout, (f"exit {r.returncode}: {r.stderr.strip()[:300]}" if r.returncode else "")
+            except subprocess.TimeoutExpired as ex:  # keep what was reported before the cut
+                stdout = ex.stdout.decode(errors="ignore") if isinstance(ex.stdout, bytes) else (ex.stdout or "")
+                problem = "timed out after 6 h; rerun to continue (finished files are skipped)"
+            if problem:
+                rows.append({"folder": folder, "name": "(folder walk)", "bytes": 0, "state": f"error: {problem}"})
+            for line in stdout.splitlines():
                 try:
                     row = json.loads(line)
                 except ValueError:
@@ -733,9 +805,12 @@ def phone_script(device, storage, folder, target, since, copy, known_file, match
         f"if($i.Name -notmatch {q(match)}){{continue}}; $sz=[int64]$i.ExtendedProperty('System.Size'); $state='new';"
         f"if(($skip -contains ($i.Name.ToLower()+'|'+$sz)) -or (Test-Path -LiteralPath (Join-Path {q(target)} $i.Name))){{$state='already registered'}}"
         # CopyHere is asynchronous: wait (max ~30 min) until the copy has the phone's size, or report it unfinished
-        f"elseif($copy){{ $dst.CopyHere($i,16+1024); $d=Join-Path {q(target)} $i.Name; $w=0;"
-        "while($w -lt 3600 -and -not ((Test-Path -LiteralPath $d) -and (Get-Item -LiteralPath $d).Length -eq $sz)){ Start-Sleep -Milliseconds 500; $w++ };"
-        "$state= if((Test-Path -LiteralPath $d) -and (Get-Item -LiteralPath $d).Length -eq $sz){'copied'}else{'copy unfinished'} };"
+        # size 0 = the phone did not report one: then wait until the copy stops growing (3 equal checks)
+        f"elseif($copy){{ $dst.CopyHere($i,16+1024); $d=Join-Path {q(target)} $i.Name; $w=0; $last=-1; $same=0;"
+        "while($w -lt 3600){ Start-Sleep -Milliseconds 500; $w++; $len= if(Test-Path -LiteralPath $d){(Get-Item -LiteralPath $d).Length}else{-1};"
+        "if($sz -gt 0 -and $len -eq $sz){break}; if($sz -le 0 -and $len -gt 0 -and $len -eq $last){$same++; if($same -ge 6){break}}else{$same=0}; $last=$len };"
+        "$len= if(Test-Path -LiteralPath $d){(Get-Item -LiteralPath $d).Length}else{-1};"
+        "$state= if(($sz -gt 0 -and $len -eq $sz) -or ($sz -le 0 -and $len -gt 0 -and $same -ge 6)){'copied'}else{'copy unfinished'} };"
         "[pscustomobject]@{name=$i.Name;bytes=$sz;state=$state} | ConvertTo-Json -Compress }"
     )
 
@@ -760,6 +835,9 @@ def mark(ref, relevance=None, game=None, cls=None, analysis=None, note=None, out
         reg = load_json(state_dir() / "registry.json", {})
         k = find_entry(reg, ref)
         e = reg[k]
+        for val, ok_vals, name in ((relevance, RELEVANCE, "relevance"), (analysis, ANALYSIS, "analysis")):
+            if val and val not in ok_vals:
+                raise SystemExit(f"{name} must be one of {ok_vals}")
         if relevance:
             e["relevance"], e["relevance_from"] = relevance, "person or vision review"
         if game:
@@ -961,8 +1039,9 @@ def main(argv):
         status(as_json="--json" in argv)
         return 0
     if cmd == "phone":
-        info = phone(do_import="--import" in argv, since=opt(argv, "--since"), match=opt(argv, "--match", "roblox"),
-                     list_only="--list" in argv)
+        with Lock():
+            info = phone(do_import="--import" in argv, since=opt(argv, "--since"), match=opt(argv, "--match", "roblox"),
+                         list_only="--list" in argv)
         return 0 if info.get("status") == "connected" else 2
     if cmd == "mark" and len(argv) > 1:
         mark(argv[1], opt(argv, "--relevance"), opt(argv, "--game"), opt(argv, "--class"), opt(argv, "--analysis"), opt(argv, "--note"))
@@ -973,7 +1052,8 @@ def main(argv):
         promote(argv[1], opt(argv, "--game"))
         return 0
     if cmd == "sources":
-        sources_cmd(opt(argv, "--add"), opt(argv, "--filter", "all"), opt(argv, "--remove"))
+        with Lock():
+            sources_cmd(opt(argv, "--add"), opt(argv, "--filter", "all"), opt(argv, "--remove"))
         return 0
     print(__doc__)
     return 1

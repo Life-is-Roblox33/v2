@@ -14,19 +14,24 @@ branch: task/17-local-media-intake-dedup-and-storage-aud
 - `media_intake.py`: private intake outside git (default `%USERPROFILE%\Roblox Media Intake`). Incremental scan, SHA-256 plus quick fingerprints for big recordings, perceptual image hashes, text similarity, confidentiality classes (default private), promotion gate to `_inbox/`, Android MTP detection with a manual fallback, storage report and recovery proposal, lock, atomic registry with `.prev` recovery.
 - Session hook prints one intake status line (counts only, read-only).
 - Fix: the research index changed order between Windows and Linux (index churn on every Windows session) and was written with CRLF. Lesson logged.
-- Docs: research hub *Local media intake*; PRIVATE_REPO_ARCHITECTURE *Studio intelligence layers and knowledge promotion*; OBSIDIAN_SYNC Graph View groups (proposal); studio README rows. CI runs the new self-test.
+- Docs: research hub *Local media intake*; PRIVATE_REPO_ARCHITECTURE *Studio intelligence layers and knowledge promotion*; OBSIDIAN_SYNC Graph View groups (configured on the owner PC; broken LihFolk query fixed); studio README rows. CI runs the new self-test.
 - Owner PC run: 26 distinct items (7 Roblox recordings, 1 skill zip, 18 screenshots). The screenshots were all reviewed visually: none are Roblox; they're marked sensitive locally. The skill zip is 170/170 files identical to `skills/`. Details stay in the local intake `_reports/`, not here.
 
 ## Verified
-- test_media_intake 37/37 (Pillow present); test_research_index 38/38; test_readonly 15/15; test_studio 57/57; test_collab 16/16; test_new_game_repo 10/10; checks all ok; secrets ok; lint new 0.
-- Not run: phone import (no phone connected; detection and the "not connected" path were tested); video frame analysis (ffmpeg not installed).
+- Final: onboard.ps1 -CheckOnly all OK (no WARN/FAIL): studio 57/57, claim race 9/9, collab 16/16, read-only 15/15, skills update 7/7, research hook 40/40, rbxtest OK, lint new 0, lune Grow a Monster 263 passed. test_media_intake 47/47 (Windows); CI green on 399b2bb (6 Linux-only SKIPs).
+- Code review (high): 6 important + 3 nit findings fixed with tests; the 4th nit (shared-area agreement) is open: djacheta asked on PR #18.
+- Guard hooks in the new clone: source commit on main refused, notes commit allowed (throwaway clone test).
+- Workspace: V2_REPO, LihFolk marketplace (OK "points at this clone"), Studio MCP (user scope, Connected), Rojo 7.7.1 sourcemap build, all from `~/GitHub/v2-vault`.
+- FFmpeg 9.0.2 essentials (winget). 7 recordings: titles verified on screen, analysis partial (1 frame/3 s first minute, then 1/min, no audio); notes kept in the local intake (private).
+- Claude Code auto-update: was timing out on a slow link (~320 KB/s); now "success -> 2.1.334".
 
 ## Not done / next
-- Owner approvals: install ffmpeg (video fingerprints and frames); point V2_REPO and the LihFolk marketplace at the new clone; set core.hooksPath in the new clone; register Studio MCP for the new clone path.
-- Analyse the 7 recordings once ffmpeg is installed (game-research skill); write the findings into the game notes, not the media.
-- Connect the phone in File transfer mode and run `media_intake.py phone`.
+- Merge PR #18 after djacheta agrees (or the owner explicitly waives the shared-area rule).
+- Owner: approve or decline the local promotion proposal (fill Throw Food For Animals note, add Break and Steal an Egg to Steal An Egg, new Net a Fish note).
+- Phone not connected: `media_intake.py phone --list`, then `--import` (Roblox-named files only by default).
+- Optional: denser frame passes or audio review to turn partial analyses into full ones.
 
 ## Watch out
-- The new clone isn't fully migrated: the old OneDrive clone still holds the only copies of `.studio-local/`, `tools/` and the root `.obsidian/` (Obsidian Git settings). Don't delete it.
-- Obsidian has a third clone open (inside OneDrive) with no Obsidian Git plugin. Desktop auto-sync is probably not running; check before relying on it.
-- Shared areas touched (research, infra, studio-knowledge): djacheta should review the PR.
+- Old OneDrive clones are backups (not deleted); local-only files archived in `.studio-local/migration/` (do NOT run its .bat files: one does `git reset --hard origin/main`).
+- Obsidian opens the dev clone with Obsidian Git manual only; notes are committed through task branches.
+- winget now uses the wininet downloader (Delivery Optimization stalled); settings in DesktopAppInstaller LocalState.
