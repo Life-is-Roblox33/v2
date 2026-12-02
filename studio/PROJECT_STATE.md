@@ -22,6 +22,7 @@ Keep this page short (CI fails above 150 lines). Facts only, each with where it 
 | Milestone: two PCs as one studio | **Not demonstrated yet**: run studio/INTEGRATION_TEST.md after djacheta's onboarding | - |
 | Validation | Adversarial review + verified/untested matrix | `reviews/2026-12-01-collaboration-infrastructure-adversarial-review.md` |
 | Media intake | Private, outside git (`media_intake.py`); everything starts private, only `promote` publishes one public-safe image. Owner PC: no Roblox screenshots found; 7 recordings wait for ffmpeg | test_media_intake 37/37 (task #17) |
+| Chat screenshot research | Attach screenshots in a Claude chat, `/research-screenshots` (`upload_batch.py` on top of `media_intake.py`): exact / similar / in-batch by hash, same-subject by looking; only fingerprints and findings are committed. First batch: `research/TikTok Notes/screenshots-2026-12-01.md` | test_upload_batch 17/17 (needs PR #18 first) |
 | Workspaces (owner PC) | New clone `~/GitHub/v2-vault`. V2_REPO, LihFolk marketplace and Studio MCP still point at the old OneDrive clone, and the guard hooks are off in the new clone (owner approval pending) | task #17 audit |
 | Obsidian Git | Vault root = whole repo; auto-commits every 10 min to the checked-out branch. Guard hooks now keep source off main; separate sync clone waits for approval | studio/OBSIDIAN_SYNC.md |
 

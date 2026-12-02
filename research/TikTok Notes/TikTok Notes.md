@@ -31,6 +31,14 @@ Full list with status for all 80: [[favorites-2026-11-20]]. New notes:
 - [[market-signals-and-niches]] — co-play, 18+ DevEx, open niches, whales (several)
 - [[ui-plugins-autoscale-emitter]] — AutoScale Lite, 2D Emitter (@uglyydev)
 
+Techniques learned from all screenshot batches: [[Visual Playbook]].
+
+## Screenshot batch 2026-12-01 (19 phone screenshots, no URLs)
+Full list with fingerprints and duplicates: [[screenshots-2026-12-01]]. The images stay in the local media intake, not in this repo.
+- [[creator-jodietess]]: 3D asset showcases. A three-step weapon-skin rarity ladder on one mesh, an element-swap sword kit, a shared theme vocabulary, a toon-outline style, and IP risks (real police marks, designer-bag replicas).
+- waspes.com shop template: same structure as the vault's store notes; its paid-odds placeholder would fail Roblox's odds rule.
+- @bennettbenito: repeatable multiplier with a rising price. This is new, so it is now a section in [[Pricing and Store Design]].
+
 ## Creator deep dives (2026-11-19)
 Whole accounts pulled from auto-captions, one note per creator.
 - [[creator-momentumcash]] — 115 "tell your Claude agent…" prompts: simulated playtesters, study-X-outside-Roblox, ideas, retention, art critic loops, ads, daily/weekly routines. Most useful. New skill: `skills/roblox-player-sims`.

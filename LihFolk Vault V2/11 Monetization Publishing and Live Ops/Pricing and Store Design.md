@@ -12,7 +12,7 @@ tags: [monetization, pricing, managed-pricing, regional-pricing, shop, store-des
 > - Price-level gate on gifts and trades of paid items
 > - Ladder of 3 to 5 rungs per category; value per Robux increases with size
 >
-> Cost: TL;DR ~140 tok · whole note ~4.1k tok. Read more: ## 1. The price a player sees is not your price · ## 3. Setting prices · ## 6. Common mistakes · ## 7. Checklist
+> Cost: TL;DR ~140 tok · whole note ~4.4k tok. Read more: ## 1. The price a player sees is not your price · ## 3. Setting prices · ## 6. Common mistakes · ## 7. Checklist
 <!-- tldr:end -->
 
 How to price Roblox products, how Roblox now changes your prices for you (managed pricing: regional pricing plus price optimization), how to display prices so they are correct for every player, and how to lay out a store that converts without tricking anyone. Platform facts verified against the Creator Hub "Managed pricing", "Regional pricing", "Price optimization" and "Roblox Plus" pages **as of October 2026**. Design advice is rule of thumb unless marked, with examples from the reference project's shop history.
@@ -186,6 +186,12 @@ A one-time-per-player bundle that is clearly the best value in the store. Its jo
 
 ### Boosts and "server luck"
 Timed and server-wide boosts sell well in RNG games because the buyer gets social visibility (the reference game announced each purchase in the roll feed) and other players see the effect. Copy rules: say the multiplier, the duration and the scope ("this server only"), show remaining time on the card ("ACTIVE 12:31"), and stack by extending duration.
+
+### Repeatable multipliers with rising prices
+*Field note, 2026-12-01, from a creator tip ([[screenshots-2026-12-01]]). Unverified as a revenue claim.* Some games sell a stackable multiplier (for example +1x income) whose Robux price climbs with every purchase. It starts cheap to convert, and later rungs cost more. This deliberately inverts the ladder rule above: value per Robux **falls** with each purchase.
+- **Implementation:** a developer product has one configured price, so build a chain of products (rung 1…N). Store the owned count in the profile, prompt only the next rung, and refuse out-of-order rungs at prompt time ([[Developer Products and ProcessReceipt]]).
+- **Stack additively** (2x, 3x, 4x), never multiplicatively (2x, 4x, 8x), and **cap** the chain. Check the capped total against your sinks ([[Economy Inflation Sinks and Faucets Math]]).
+- **Show the current total and the next price before the prompt.** No surprise price jumps, and make sure the copy works for kids ([[Ethical Design and Player Trust]]).
 
 ### Direct sale versus random
 Selling a specific item outright ("Get the weapon instantly", 799) is simple and needs no odds disclosure. Selling a guaranteed-minimum random roll ("next roll Legendary or better", 499) is a paid random item: you must show every possible outcome with numerical odds summing to 100% before purchase ([[Roblox Policies Ratings and Compliance]]).

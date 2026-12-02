@@ -5,6 +5,9 @@ Standard library only. Run after every TikTok batch:
     python "research/TikTok Notes/_tools/tiktok_index.py"
 Check a video before researching it (exit code 0 = already researched, 1 = new):
     python "research/TikTok Notes/_tools/tiktok_index.py" --has 7708469682512170253
+Check a screenshot that has no URL (exact SHA-256, or dHash near match; uses upload_batch.py):
+    python "research/TikTok Notes/_tools/tiktok_index.py" --has "phone shot.png"
+Notes list screenshot fingerprints as `sha256:<64 hex>` and optional `dhash:<16 hex>` on the same line.
 """
 import json
 import re
@@ -16,6 +19,7 @@ OUT_MD = NOTES / "TikTok Research Index.md"
 OUT_JSON = NOTES / "tiktok-research-index.json"
 SKIP_FILES = {OUT_MD.name}
 URL = re.compile(r"https://www\.tiktok\.com/@([\w.]+)/(video|photo)/(\d{15,20})")
+CAPTURE = re.compile(r"sha256:([0-9a-f]{64})(?:\s+dhash:([0-9a-f]{16}))?")
 ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*@([\w.]+)\s*\|\s*\[link\]\((https://www\.tiktok\.com/[^)]+)\)\s*\|\s*([^|]+)\|\s*(.*)\|\s*$")
 
 
@@ -28,6 +32,35 @@ def frontmatter(text):
                 k, v = line.split(":", 1)
                 out[k.strip()] = v.strip()
     return out
+
+
+def build_captures():
+    """Screenshot fingerprints cited in notes: sha256 -> {dhash, notes}."""
+    caps = {}
+    for path in sorted(NOTES.glob("*.md")):
+        if path.name in SKIP_FILES:
+            continue
+        for sha, dh in CAPTURE.findall(path.read_text(encoding="utf-8")):
+            c = caps.setdefault(sha, {"sha256": sha, "dhash": dh, "notes": []})
+            c["dhash"] = c["dhash"] or dh
+            if path.stem not in c["notes"]:
+                c["notes"].append(path.stem)
+    return caps
+
+
+def check_capture(arg):
+    """--has for a screenshot or sha256: delegates to upload_batch.py (the one fingerprint implementation)."""
+    sys.path.insert(0, str(NOTES.parent / "Roblox Game Research" / "_tools"))
+    import upload_batch as ub
+    f = Path(arg)
+    if not f.is_file():
+        sha = arg.lower().removeprefix("sha256:")
+        e = ub.prior().get(sha)
+        return {"match": "exact", **e} if e else None
+    r = ub.classify([f])[0]
+    if r["class"] in ("exact", "similar"):
+        return {"match": r["class"], "where": r["match"], "sha256": r["sha256"]}
+    return None
 
 
 def build():
@@ -70,7 +103,9 @@ def build():
 
 
 def write(items):
-    OUT_JSON.write_text(json.dumps({"count": len(items), "videos": list(items.values())}, indent=1) + "\n",
+    captures = build_captures()
+    OUT_JSON.write_text(json.dumps({"count": len(items), "videos": list(items.values()),
+                                    "screenshots": list(captures.values())}, indent=1) + "\n",
                         encoding="utf-8")
     creators = {}
     for it in items.values():
@@ -98,6 +133,10 @@ def write(items):
         "| @bbstudios4 | Whole profile, 26 videos through 2026-11-18, frame by frame | [[creator-bbstudios4]] |",
         "| @palm_dev | **Incomplete**: profile blocked; only favourited videos | [[creator-palm-dev]] |",
         "| Favorites (@blank_387) | 80 newest favourites as of 2026-11-20 | [[favorites-2026-11-20]] |", "",
+        "## Screenshots without a URL",
+        f"{len(captures)} screenshot fingerprints are cited in notes (images stay in the local media intake, never "
+        "in this repo). Check a file with `--has <image>`. Batches: "
+        + ", ".join(sorted({f"[[{n}]]" for c in captures.values() for n in c["notes"]})) + ".", "",
         f"## Videos ({len(items)})",
         "| Creator | Video | Researched | Checked | Outcome | Notes |", "|---|---|---|---|---|---|",
     ]
@@ -112,7 +151,8 @@ def write(items):
 def main():
     items = build()
     if len(sys.argv) == 3 and sys.argv[1] == "--has":
-        it = items.get(sys.argv[2])
+        arg = sys.argv[2]
+        it = items.get(arg) if arg.isdigit() else check_capture(arg)
         print(json.dumps(it, indent=1) if it else "not researched yet")
         sys.exit(0 if it else 1)
     write(items)
