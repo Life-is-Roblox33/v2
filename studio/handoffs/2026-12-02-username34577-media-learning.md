@@ -22,6 +22,17 @@ Make attached Roblox screenshots and videos turn into shared, deduplicated resea
 - Plugin propagation, real but one account on Linux: installed 2.5.2 from `main`, then `marketplace update` + `plugin update` gave 2.6.0 with the new skill and hook. The installed hook fired from the cache for a session in another folder, and stayed silent with no v2 clone.
 - Not run: `dev/lint/lint.py` (selene not installed; no Luau changed); any live upload, Windows paste or Android run (none possible from this session).
 
+## Phase 2 (same day, owner approved in chat)
+- Adversarial review: 8 findings fixed (`tiktok_index --has` crash, recordings scanned before ffmpeg now get fingerprints, fewer false attachment matches, frames guards, pasted-image ids, CLI flags, `--has` classes, review packet `reviews/2026-12-02-automatic-media-learning-for-both-developers.md`).
+- **Created `Life-is-Roblox33/studio-intel`**: private, not a fork, forking disabled, default branch main. Layout from `intel init`, plus CLAUDE.md, README, `tools/guard.py` (no media, files over 1 MB, credentials or local paths) and a Guard workflow (first run: success). No earlier private notes existed to migrate: the folder had never been created on any PC.
+- `upload_batch.py intel init` clones it; `intel pull` (session start, fast-forward only); `intel sync` (guard, commit, merge, push; stops on a conflict). Real run against the private repo: `synchronized`. Test: two clones sharing one bare remote, concurrent notes both arrive, guard refuses media (44/44).
+- `onboard.ps1`: media section (plugin version, Pillow, FFmpeg via winget, STUDIO_DEVELOPER, intake, studio-intel clone, Obsidian link). New command `/media-setup` for djacheta.
+
+## Blocked from the cloud session
+- Adding djacheta as a collaborator, and repo settings (delete branch on merge, branch protection): the session's GitHub proxy refuses them. Branch protection on a private repo needs GitHub Team anyway.
+- v2 CI produced no runs for this branch (3 pushes; workflows active; only the Claude app's check suite). PR #20 is **not merged**: it waits for CI or the owner's explicit OK to merge without it. The `onboard.ps1` change is not parse-checked (no PowerShell here).
+- The owner PC isn't reachable (Remote Control offers no usable folder), so FFmpeg, the 7 recordings, Studio MCP and Rojo weren't checked.
+
 ## Not done / next
 1. Live checks per developer (MEDIA_LEARNING → *Live checks still to do*): Windows drag-in, a repeat upload, Android Code upload, cross-developer retrieval after merge.
 2. Owner decisions: create private `Life-is-Roblox33/studio-intel` (until then, private findings stay on one PC); install ffmpeg on the owner PC (pending since #17).

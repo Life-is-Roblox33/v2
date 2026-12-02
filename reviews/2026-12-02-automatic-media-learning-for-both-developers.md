@@ -1,10 +1,11 @@
 # Review: Automatic media learning for both developers
 
-**Verdict: READY FOR APPROVAL** · 2026-12-02 · base `origin/main` · head `c5ac6f4` (+ uncommitted)
+**Verdict: READY FOR APPROVAL** · 2026-12-02 · base `origin/main` · head `5fbe835` (+ uncommitted)
 
 ## Changed files
 ```
 .claude-plugin/plugin.json                         |   2 +-
+ .claude/commands/media-setup.md                    |  12 +
  .claude/commands/research-screenshots.md           |  26 +-
  .claude/commands/studio-end.md                     |   1 +
  .claude/settings.json                              |   2 +-
@@ -17,23 +18,28 @@
  learning/Lessons Log.md                            |   8 +
  .../Roblox Game Research/Roblox Game Research.md   |   3 +
  .../_templates/Screenshot Batch.md                 |  10 +-
- .../Roblox Game Research/_tools/media_intake.py    |  70 ++-
- .../Roblox Game Research/_tools/research_index.py  |  60 ++-
- .../_tools/test_media_learning.py                  | 296 +++++++++++
+ .../Roblox Game Research/_tools/media_intake.py    |  76 ++-
+ .../Roblox Game Research/_tools/research_index.py  |  64 +-
+ .../_tools/test_media_learning.py                  | 360 +++++++++++
  .../_tools/test_upload_batch.py                    |  10 +
- .../Roblox Game Research/_tools/upload_batch.py    | 592 +++++++++++++++++++--
+ .../Roblox Game Research/_tools/upload_batch.py    | 655 +++++++++++++++++++--
+ research/TikTok Notes/_tools/tiktok_index.py       |   5 +-
+ ...automatic-media-learning-for-both-developers.md | 486 +++++++++++++++
+ setup/onboard.ps1                                  |  54 ++
  skills/game-research/SKILL.md                      |  24 +-
- studio/MEDIA_LEARNING.md                           |  92 ++++
+ studio/MEDIA_LEARNING.md                           |  89 +++
  studio/OBSIDIAN_SYNC.md                            |   4 +
- studio/PRIVATE_REPO_ARCHITECTURE.md                |   2 +
+ studio/PRIVATE_REPO_ARCHITECTURE.md                |   4 +-
  studio/PROJECT_STATE.md                            |   4 +-
  studio/README.md                                   |   2 +
+ studio/SKILLS.md                                   |   1 +
  studio/claude-ai-project-instructions.md           |  29 +
  .../2026-12-02-username34577-media-learning.md     |  33 ++
- 26 files changed, 1264 insertions(+), 92 deletions(-)
+ 31 files changed, 1954 insertions(+), 96 deletions(-)
 ```
 
 **agent instructions**
+- `A` .claude/commands/media-setup.md
 - `M` .claude/commands/research-screenshots.md
 - `M` .claude/commands/studio-end.md
 - `M` .claude/settings.json
@@ -44,23 +50,26 @@
 - `M` learning/Lessons Log.md
 - `M` research/Roblox Game Research/Roblox Game Research.md
 - `M` research/Roblox Game Research/_templates/Screenshot Batch.md
+- `A` reviews/2026-12-02-automatic-media-learning-for-both-developers.md
 - `A` studio/MEDIA_LEARNING.md
 - `M` studio/OBSIDIAN_SYNC.md
 - `M` studio/PRIVATE_REPO_ARCHITECTURE.md
 - `M` studio/PROJECT_STATE.md
 - `M` studio/README.md
+- `M` studio/SKILLS.md
 - `A` studio/claude-ai-project-instructions.md
-- `A` studio/handoffs/2026-12-02-username34577-media-learning.md
+- `M` studio/handoffs/2026-12-02-username34577-media-learning.md
 
 **other**
 - `M` .claude-plugin/plugin.json
 - `M` .gitignore
 - `M` research/Roblox Game Research/_tools/media_intake.py
 - `M` research/Roblox Game Research/_tools/research_index.py
-- `M` research/Roblox Game Research/_tools/test_media_learning.py
+- `A` research/Roblox Game Research/_tools/test_media_learning.py
 - `M` research/Roblox Game Research/_tools/test_upload_batch.py
 - `M` research/Roblox Game Research/_tools/upload_batch.py
 - `M` research/TikTok Notes/_tools/tiktok_index.py
+- `M` setup/onboard.ps1
 
 **tools / CI**
 - `M` .github/workflows/studio-checks.yml
@@ -95,6 +104,24 @@ index 894e50b..9bad47e 100644
    "description": "LihFolk Vault V2: a full Roblox game studio for Claude Code. 1,300+ expert notes, a knowledge router, drop-in Luau systems, combat VFX and premium SFX kits, an original asset pack finder, 8.5/10 blind quality scoring that learns, an anti-bias council and code-check hooks.",
    "author": {
      "name": "LihFolk"
+diff --git a/.claude/commands/media-setup.md b/.claude/commands/media-setup.md
+new file mode 100644
+index 0000000..04f1fad
+--- /dev/null
++++ b/.claude/commands/media-setup.md
+@@ -0,0 +1,12 @@
++---
++description: One-time setup and verification of automatic media learning on this PC (plugin, Pillow, FFmpeg, identity, private studio-intel, Obsidian link), then a live test
++---
++
++Set up and verify automatic media learning for the developer at this keyboard (studio/MEDIA_LEARNING.md). Report only what actually ran. Never ask for, read or store passwords, tokens or cookies: sign-ins happen in the developer's own browser (`gh auth login`).
++
++1. Identity: `gh api user --jq .login` must be `username34577` or `djacheta` (studio/ownership.json). If gh isn't signed in, ask the developer to run `gh auth login` themselves.
++2. On Windows: `powershell -ExecutionPolicy Bypass -File setup\onboard.ps1 -Install -SkipStudio`. It asks before each install (y/N). It checks and repairs git hooks, `V2_REPO`, the LihFolk plugin and its version, Pillow, FFmpeg (winget), `STUDIO_DEVELOPER`, the local media intake, the private `studio-intel` clone (`~/GitHub/studio-intel`) and the Obsidian link. Elsewhere, run the same steps by hand from MEDIA_LEARNING → *Setup per developer*.
++3. Read `.studio-local/onboarding-report.md`. For each item that isn't OK, say what it blocks and the exact fix. If studio-intel says "no access yet", the owner adds the developer as a collaborator and the developer accepts the GitHub invitation.
++4. Self-tests: `python "research/Roblox Game Research/_tools/test_media_learning.py"` (and `test_upload_batch.py`). Report SKIPs as not verified.
++5. Live test (real, on this PC): ask the developer to drag one Roblox screenshot into this chat with no words. The workflow must run without further instructions (skill game-research, section D) and end with the 6-line reply. Then ask them to drag the same file again: expect `Duplicates: 1` and no new row.
++6. Write the result to `studio/handoffs/<date>-<developer>-media-setup.md`: what passed, what was only simulated, and what still needs the other developer.
 diff --git a/.claude/commands/research-screenshots.md b/.claude/commands/research-screenshots.md
 index bdb6db3..1b6dd52 100644
 --- a/.claude/commands/research-screenshots.md
@@ -132,14 +159,14 @@ index bdb6db3..1b6dd52 100644
 +9. **Share.** Commit, push the session branch, open or update the research PR. Handoff `studio/handoffs/<date>-<developer>-media.md` if originals should go into the local intake (`upload_batch.py pending` on the PC).
 +10. **Report** in the 6-line format of section D step 7.
 diff --git a/.claude/commands/studio-end.md b/.claude/commands/studio-end.md
-index d18c3cb..5f1b737 100644
+index d18c3cb..9e0c165 100644
 --- a/.claude/commands/studio-end.md
 +++ b/.claude/commands/studio-end.md
 @@ -8,6 +8,7 @@ Run the studio END checklist (studio/README.md → Session lifecycle). Report on
  2. Verified lessons: follow the `session-learning` skill (learning/). Skip if nothing was learned.
  3. Decisions made this session: append to `studio/DECISIONS.md` (and the research Reference Log for design choices). Update `studio/PROJECT_STATE.md` only if something it states changed.
  4. Handoff: `python dev/studio/studio.py handoff`, then fill in Done / Verified / Not done / Watch out (under ~40 lines).
-+4b. Research from attached media (v2 clone only): `python "research/Roblox Game Research/_tools/upload_batch.py" audit` and `incomplete` must be clean; if `upload_batch.py intel status` shows private notes, commit them in `~/GitHub/studio-intel` (push only if it has a remote) and say whether they are shared.
++4b. Research from attached media (v2 clone only): `python "research/Roblox Game Research/_tools/upload_batch.py" audit` and `incomplete` must be clean; then `upload_batch.py intel sync` (private notes: guard, commit, merge, push to `Life-is-Roblox33/studio-intel`). Say whether they were synchronized.
  5. Commit on the task branch with explicit paths (`git add <paths>`, never blind `-A`), message says what changed. Never commit on main (the hook refuses source there anyway).
  6. Push the task branch: `git push -u origin <branch>` (routine; allowed once the checks pass). Never force-push.
  7. Open or update the PR with `.github/PULL_REQUEST_TEMPLATE.md`, `Closes #<issue>`. Major architecture, security, destructive, permission, paid or publishing changes: add the `needs-owner-approval` label and say so. Then `python dev/studio/studio.py status <issue> review --note "PR #<n>"`.
@@ -185,7 +212,7 @@ index d05a442..24e2426 100644
 +# private studio-intel notes linked into the vault for Obsidian (upload_batch.py intel link): never committed here
 +/studio-intel
 diff --git a/CLAUDE.md b/CLAUDE.md
-index cd21def..37de73c 100644
+index cd21def..9c8df74 100644
 --- a/CLAUDE.md
 +++ b/CLAUDE.md
 @@ -39,5 +39,5 @@ This repo is shared by `username34577` (owner) and `djacheta`, each with their o
@@ -193,7 +220,7 @@ index cd21def..37de73c 100644
  - Log each such decision as a row in `research/Roblox Game Research/Reference Log.md` (which references influenced which feature).
  - New recordings and screenshots go in `research/Roblox Game Research/_inbox/`; the SessionStart hook files them and rebuilds the index. Hub: `research/Roblox Game Research/Roblox Game Research.md`.
 -- **Attached images are research, automatically** (owner's instruction, 2026-12-01). Whenever a developer attaches Roblox-related screenshots, images or design references, with or without words, run skill `game-research` section D without being asked: deduplicate (`upload_batch.py`), study every image for what makes it work, merge new knowledge into the existing notes and `research/Visual Playbook.md`, label Observed, Verified or Unverified, commit and push to the session's branch, and open or update a research PR (merging follows the normal approval rules). Reply in at most 5 lines (counts, the biggest lesson, the PR) unless something needs the developer. Skip personal images. The images never enter this public repo; the `_inbox/` is only for media that may be public. `/research-screenshots` runs the same steps by hand.
-+- **Attached media are research, automatically** (owner's instruction, 2026-12-01; videos and both developers 2026-12-02). Whenever a developer attaches Roblox-related screenshots, gameplay videos or design references, with or without words, run skill `game-research` section D without being asked (the prompt hook flags attachments and pre-scans them): duplicate check first (`upload_batch.py scan`, `--consult`), study every image or video frame for what makes it work, merge only new knowledge into existing notes and `research/Visual Playbook.md` with provenance (contributor, date, class, completeness), label Observed, Inferred, Verified or Unverified, then commit, push and open or update a research PR (merging follows the normal approval rules). Not public-safe → `--private` (studio-intel, this PC only until the private repo exists). Reply in the 6-line format (Research processed / Game / New discoveries / Duplicates / Knowledge / Shared status) and claim only what succeeded. Skip personal images, bug reports and unrelated media. Media never enter this public repo. Guide and environment limits: `studio/MEDIA_LEARNING.md`; `/research-screenshots` runs it by hand.
++- **Attached media are research, automatically** (owner's instruction, 2026-12-01; videos and both developers 2026-12-02). Whenever a developer attaches Roblox-related screenshots, gameplay videos or design references, with or without words, run skill `game-research` section D without being asked (the prompt hook flags attachments and pre-scans them): duplicate check first (`upload_batch.py scan`, `--consult`), study every image or video frame for what makes it work, merge only new knowledge into existing notes and `research/Visual Playbook.md` with provenance (contributor, date, class, completeness), label Observed, Inferred, Verified or Unverified, then commit, push and open or update a research PR (merging follows the normal approval rules). Not public-safe → `--private`, then `upload_batch.py intel sync` (private repo `Life-is-Roblox33/studio-intel`; nothing private ever enters this repo). Reply in the 6-line format (Research processed / Game / New discoveries / Duplicates / Knowledge / Shared status) and claim only what succeeded. Skip personal images, bug reports and unrelated media. Media never enter this public repo. Guide and environment limits: `studio/MEDIA_LEARNING.md`; `/research-screenshots` runs it by hand.
  - **Apply what we learned:** before a style spec, UI, item, VFX, asset or monetization pass, read `research/Visual Playbook.md` and the `--consult` hits, and say which techniques you applied. References are inspiration: take the principle, never the asset, logo, character or exact design.
 diff --git a/dev/studio/new_game_repo.py b/dev/studio/new_game_repo.py
 index c859fa5..b6650f4 100644
@@ -369,7 +396,7 @@ index 35794d5..1d7bb96 100644
  ## Actionable knowledge
  <!-- | Finding | Status (Verified / Partially verified / Unverified) | Where it went | Skill change? | -->
 diff --git a/research/Roblox Game Research/_tools/media_intake.py b/research/Roblox Game Research/_tools/media_intake.py
-index 70b4e65..233f78a 100644
+index 70b4e65..d57e52c 100644
 --- a/research/Roblox Game Research/_tools/media_intake.py	
 +++ b/research/Roblox Game Research/_tools/media_intake.py	
 @@ -285,6 +285,68 @@ def ffmpeg_ok():
@@ -441,7 +468,20 @@ index 70b4e65..233f78a 100644
  # --------------------------------------------------------------------------- relevance
  def game_names():
      try:
-@@ -396,7 +458,7 @@ def fingerprint(p, size, reg):
+@@ -328,7 +390,11 @@ def scan(budget_s=300, max_files=None, sources=None, out=print):
+                 continue
+             c = cache.get(key)
+             if c and c["size"] == st.st_size and c["mtime"] == int(st.st_mtime) and c["id"] in reg:
+-                continue  # unchanged since the last run
++                e = reg[c["id"]]
++                never_tried = e.get("video_fp") in (None, "pending: ffmpeg not installed")  # absent: scanned before video_fp
++                if e.get("kind") == "video" and never_tried and ffmpeg_ok():  # ffmpeg arrived after the first scan
++                    e["video_fp"] = video_fp(p) or "pending: ffmpeg could not read it"  # tried once, not on every scan
++                continue  # otherwise unchanged since the last run
+             if (time.time() - start > budget_s) or (max_files is not None and done >= max_files):
+                 complete = False
+                 break
+@@ -396,7 +462,7 @@ def fingerprint(p, size, reg):
      elif k in ("doc", "code") and size <= 2_000_000 and ext != ".pdf":
          extra["text_norm"], extra["shingles"] = text_shingles(p)
      elif k == "video":
@@ -450,37 +490,6 @@ index 70b4e65..233f78a 100644
      return fid, extra
  
  
-@@ -461,6 +523,12 @@ def relations(reg):
+@@ -461,6 +527,12 @@ def relations(reg):
              d = image_distance(imgs[i][1]["dhash"], imgs[j][1]["dhash"])
-             if d <= NEAR_IMAGE:
-                 near.append({"a": imgs[i][0], "b": imgs[j][0], "kind": "image", "distance": d})
-+    vids = [(k, v) for k, v in reg.items() if (v.get("video_fp") or "")[:1] not in ("", "p")]
-+    for i in range(len(vids)):
-+        for j in range(i + 1, len(vids)):
-+            d = video_distance(vids[i][1]["video_fp"], vids[j][1]["video_fp"])
-+            if d is not None and d <= NEAR_VIDEO:
-+                near.append({"a": vids[i][0], "b": vids[j][0], "kind": "video", "distance": d})
-     texts = [(k, v) for k, v in reg.items() if v.get("shingles")]
-     for i in range(len(texts)):
-         for j in range(i + 1, len(texts)):
-diff --git a/research/Roblox Game Research/_tools/research_index.py b/research/Roblox Game Research/_tools/research_index.py
-index c475490..4c4db2c 100644
---- a/research/Roblox Game Research/_tools/research_index.py	
-+++ b/research/Roblox Game Research/_tools/research_index.py	
-@@ -63,7 +63,15 @@ def today():
- 
- 
- def rel(p):
--    return Path(p).resolve().relative_to(ROOT).as_posix()
-+    p = Path(p).resolve()
-+    try:
-+        return p.relative_to(ROOT.resolve()).as_posix()
-+    except ValueError:  # private studio-intel notes live outside the repo
-+        intel = Path(os.environ.get("STUDIO_INTEL") or (Path.home() / "GitHub" / "studio-intel")).expanduser().resolve()
-+        try:
-+            return "studio-intel/" + p.relative_to(intel).as_posix()
-+        except ValueError:
-+            return p.as_posix()
- 
- 
 ```
