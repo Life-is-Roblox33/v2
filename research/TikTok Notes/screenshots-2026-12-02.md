@@ -13,6 +13,11 @@ Screenshots uploaded in a Claude chat on 2026-12-02. **The images are not in thi
 
 **Duplicate check** (`upload_batch.py scan`): exact = same SHA-256; similar = dHash ≤ 6 bits; same subject from another view is judged by looking, and recorded as `same-subject:<sha256 prefix>` in *Relation*.
 
+## Provenance
+| Date | Contributor | Source | Items | Class | Analysis |
+|---|---|---|---|---|---|
+| 2026-12-02 | username34577 | Claude chat upload: phone screenshots of a public slideshow (creator not visible) | 4 images (2 new, 2 in-batch similar) | public-safe (third-party public post; phone UI not described) | full: 4/4 viewed |
+
 ## Files
 | # | Creator | Subject | Fingerprint | Relation | Outcome |
 |---|---|---|---|---|---|
