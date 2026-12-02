@@ -12,7 +12,7 @@ tags: [debugging, luau, errors, stack-trace, traceback, debug-info, type/guide, 
 > - I checked the frame below the top for where the bad value came from.
 > - I scrolled to the first error in the Output.
 >
-> Cost: TL;DR ~160 tok · whole note ~4.9k tok. Read more: ## 2. The common messages, decoded · ## 4. `debug.traceback` and `debug.info` as tools · ## Common mistakes · ## Checklist
+> Cost: TL;DR ~160 tok · whole note ~5.0k tok. Read more: ## 2. The common messages, decoded · ## 4. `debug.traceback` and `debug.info` as tools · ## Common mistakes · ## Checklist
 <!-- tldr:end -->
 
 Most error messages tell you exactly what went wrong, and most developers read only the first five words. This note decodes the messages you will actually see in Roblox, explains what each one usually means in practice (which is often not what it literally says), and shows how to read a stack trace, including the cases where the trace points at the wrong place. It finishes with `debug.traceback` and `debug.info` used as tools, not just for logging.
@@ -146,11 +146,11 @@ Recursion went too deep. In Luau the usual cases are:
 - **Property setters that set themselves**: a `Changed` handler that writes the same property, re-triggering itself. With deferred signals this shows instead as a re-entrancy limit (below).
 - Two modules requiring each other at load (shows as a require error, not usually a stack overflow).
 
-Luau has limits on stack depth and on nested C calls. Measured in the standalone Luau VM (0.748): plain recursion stops at about 20,000 frames and nested `pcall` at about 10,000; Roblox's own limits are not documented and may differ (unverified). Walk deep or player-built structures with a loop and an explicit stack. Messages may read `stack overflow` or mention C stack overflow for deeply nested `pcall`, metamethod or engine calls. Either way, read the stack trace: a repeating pattern of the same two or three frames is the loop.
+Luau has limits on stack depth and on nested C calls. Measured in Studio (engine 0.749) and the standalone Luau VM (0.748): plain recursion stops with `stack overflow` at about 20,000 frames (19,997 counted in both); nested `pcall` stopped at about 10,000 in the Luau VM. The limits are not documented, so they can change between engine versions. Walk deep or player-built structures with a loop and an explicit stack. Messages may read `stack overflow` or mention C stack overflow for deeply nested `pcall`, metamethod or engine calls. Either way, read the stack trace: a repeating pattern of the same two or three frames is the loop.
 
 ### 2.10 Re-entrancy limits with deferred signals
 
-With `Workspace.SignalBehavior` set to `Deferred` (what new template places use, Docs as of October 2026), handlers that keep triggering the same event are cut off after a re-entrancy depth of **10** (Docs, deferred events page, December 2026), with an error about maximum event re-entrancy depth (exact message text unverified; see [[Custom Schedulers and Coroutine Patterns]]). It means a handler writes something that fires the same event again. Fix the loop (compare before writing), do not just switch signal behaviour back ([[Events Signals and Connections]]).
+With `Workspace.SignalBehavior` set to `Deferred` (what new template places use, Docs as of October 2026), handlers that keep triggering the same event are cut off after a re-entrancy depth of **10** (Docs, deferred events page, December 2026), with the error `Maximum event re-entrancy depth exceeded for BindableEvent.Event when calling <function> on line N in <script>` (text measured in Studio 0.749; see [[Custom Schedulers and Coroutine Patterns]]). Immediate-mode places hit a limit too: a `BindableEvent` that refires itself stopped after 6 runs with the same error (Studio 0.749, Edit data model). It means a handler writes something that fires the same event again. Fix the loop (compare before writing), do not just switch signal behaviour back ([[Events Signals and Connections]]).
 
 ### 2.11 Module errors
 

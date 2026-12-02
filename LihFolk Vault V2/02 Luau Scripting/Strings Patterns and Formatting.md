@@ -312,7 +312,7 @@ return table.freeze(Text)
 | Server hitches building a big report | Concatenation in a loop | `table.concat` |
 | Replacement inserts wrong text | `%` in replacement string | Escape `%%` or use a function |
 | Unfiltered player text visible to others | No filtering | `TextService` filtering |
-| `%d` shows `2` for `2.5`, or `-9223372036854775808` for a huge balance | `%d` truncates fractions and does not range-check: values from 2^63, `inf` and NaN give garbage (that value on x86; other CPUs can differ) | `math.round` first; use `%d` only when `math.isfinite(x)` and `math.abs(x) < 2^53`, otherwise a suffix formatter ([[Big Numbers Precision and Formatting]]) |
+| `%d` shows `2` for `2.5`, or `-9223372036854775808` for a huge balance | `%d` truncates fractions and does not range-check: values from 2^63, `inf` and NaN give garbage (that value in Studio 0.749 on Windows; other CPUs can differ) | `math.round` first; use `%d` only when `math.isfinite(x)` and `math.abs(x) < 2^53`, otherwise a suffix formatter ([[Big Numbers Precision and Formatting]]) |
 
 ## Checklist
 

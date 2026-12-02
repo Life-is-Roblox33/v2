@@ -45,7 +45,7 @@ Exact rules (Docs):
 
 ### Value conversions to remember
 
-- `writeu8(b, 0, 300)` stores `300 % 256 = 44`. Integer writes wrap modulo the width (`writei16(40000)` reads back `-25536`), fractions are truncated toward zero (`writei16(-1.5)` gives `-1`), and NaN or `inf` is stored as `0` (measured in the Luau VM 0.748). Clamp and round first, and check `math.isfinite` before that: `math.clamp(NaN, lo, hi)` returns NaN, so a NaN position is silently packed as 0, the world origin.
+- `writeu8(b, 0, 300)` stores `300 % 256 = 44`. Integer writes wrap modulo the width (`writei16(40000)` reads back `-25536`), fractions are truncated toward zero (`writei16(-1.5)` gives `-1`), and NaN or `inf` is stored as `0` (measured in Studio 0.749 and the Luau VM 0.748). Clamp and round first, and check `math.isfinite` before that: `math.clamp(NaN, lo, hi)` returns NaN, so a NaN position is silently packed as 0, the world origin.
 - `writef32` rounds a double to single precision: about 7 significant digits. `0.1` read back is `0.10000000149011612`. Do not compare round-tripped floats with `==`.
 - Non-integer values passed to integer writes are converted; clamp and round explicitly so behaviour is obvious.
 - `writei16` range is -32,768 to 32,767; `writeu16` 0 to 65,535; `writeu32` 0 to 4,294,967,295.

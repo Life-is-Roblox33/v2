@@ -613,7 +613,7 @@ One line per note: `title | path | tags | ~whole-note tokens`. Grep it for an AP
 - Debugging Race Conditions and Yield Order | 23 Debugging Deep Dives/Debugging Race Conditions and Yield Order.md | debugging, race-conditions, task-library, yielding, characters, players | ~4.6k tok
 - Debugging Start Here | 23 Debugging Deep Dives/Debugging Start Here.md | debugging, hub, start-here | ~1.2k tok
 - Debugging UI Layout and Input | 23 Debugging Deep Dives/Debugging UI Layout and Input.md | debugging, ui, layout, input, gamepad, zindex, automaticsize | ~4.9k tok
-- Reading Luau Errors and Stack Traces | 23 Debugging Deep Dives/Reading Luau Errors and Stack Traces.md | debugging, luau, errors, stack-trace, traceback, debug-info | ~4.9k tok
+- Reading Luau Errors and Stack Traces | 23 Debugging Deep Dives/Reading Luau Errors and Stack Traces.md | debugging, luau, errors, stack-trace, traceback, debug-info | ~5.0k tok
 - The Debugging Method - Reproduce Isolate Bisect | 23 Debugging Deep Dives/The Debugging Method - Reproduce Isolate Bisect.md | debugging, method, bisect, repro, minimal-repro, process | ~4.6k tok
 
 ## 24 Worked Builds
