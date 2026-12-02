@@ -375,7 +375,7 @@ def frames(video, out_dir=None, max_frames=40, scene=0.3, out=print):
     sha = ri.sha256(video)
     dest = Path(out_dir) if out_dir else mi.state_dir() / "frames" / sha[:16]
     dest = dest.resolve()
-    if (ri.ROOT.resolve() / "research") in dest.parents or ri.ROOT.resolve() in dest.parents:
+    if dest == ri.ROOT.resolve() or ri.ROOT.resolve() in dest.parents:
         raise SystemExit("refused: frames go to a scratch folder outside the repo (the repo is public)")
     dest.mkdir(parents=True, exist_ok=True)
     even_n = max(4, min(max_frames // 2, int(dur // 3) + 1))
@@ -391,8 +391,11 @@ def frames(video, out_dir=None, max_frames=40, scene=0.3, out=print):
     for t, why in shots:
         f = dest / f"t{t:08.2f}s.jpg"
         if not f.exists():
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
-                            "-vf", "scale='min(960,iw)':-2", "-q:v", "4", str(f)], capture_output=True, timeout=120)
+            try:
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
+                                "-vf", "scale='min(960,iw)':-2", "-q:v", "4", str(f)], capture_output=True, timeout=120)
+            except (OSError, subprocess.TimeoutExpired):
+                pass  # that frame is missing from coverage.json, which is what gets reported
         if f.exists():
             done.append({"t": t, "file": f.name, "why": why})
     cov = {"video_sha256": sha, "duration_s": round(dur, 2), "size": [info.get("width"), info.get("height")],
@@ -407,7 +410,7 @@ def frames(video, out_dir=None, max_frames=40, scene=0.3, out=print):
 
 
 # --------------------------------------------------------------------------- chat attachments (hook)
-QUOTED = re.compile(r'@"([^"\n]+)"|"([^"\n]+\.[A-Za-z0-9]{2,5})"')
+QUOTED = re.compile(r'@"([^"\n]+)"')
 AT_PATH = re.compile(r'(?:^|\s)@((?:[A-Za-z]:)?[\\/][^\s"]+|[^\s"@]+[\\/][^\s"]+)')
 BARE = re.compile(r'(?:^|[\s(])((?:[A-Za-z]:\\|/)[^\s"<>|]+\.(?:' + "|".join(sorted(e[1:] for e in MEDIA)) + r'))(?=$|[\s),.;])', re.I)
 PASTED = re.compile(r"\[Image #(\d+)\]")
@@ -418,28 +421,29 @@ FAILED = re.compile(r"\[(?:\d+ (?:of \d+ )?)?attachments? did not arrive\]|\[att
 def attachments(prompt, session_id=None, cwd=None):
     """What a user prompt attached, from its text: cloud and app sessions prefix each saved upload as @"<path>";
     the CLI shows a pasted image as [Image #N] (no path in the prompt); dragged files arrive as plain paths."""
-    paths = []
-    for m in QUOTED.finditer(prompt):
-        paths.append(m.group(1) or m.group(2))
-    paths += [m.group(1) for m in AT_PATH.finditer(prompt)]
-    paths += [m.group(1) for m in BARE.finditer(prompt)]
+    marked = [m.group(1) for m in QUOTED.finditer(prompt)] + [m.group(1) for m in AT_PATH.finditer(prompt)]
+    bare = [m.group(1) for m in BARE.finditer(prompt)]
+    repo = Path(cwd).resolve() if cwd else None
     media, other, missing, seen = [], [], [], set()
-    for p in paths:
+    for p in marked + bare:
         if p in seen:
             continue
         seen.add(p)
         q = Path(p) if Path(p).is_absolute() or not cwd else Path(cwd) / p
         if q.suffix.lower() not in MEDIA:
-            if q.is_file():
+            if q.is_file() and p in marked:
                 other.append(str(q))
             continue
+        if p not in marked:  # a plain path in the text: only a real file outside the project counts (dragged in)
+            if not q.is_file() or (repo and (repo == q.resolve() or repo in q.resolve().parents)):
+                continue
         (media if q.is_file() else missing).append(str(q))
     pasted = sorted({int(n) for n in PASTED.findall(prompt)})
     cached = []
     if pasted and session_id:
         cache = Path.home() / ".claude" / "image-cache" / str(session_id)
         if cache.is_dir():
-            cached = sorted(str(f) for f in cache.iterdir() if f.suffix.lower() in mi.IMAGE)
+            cached = sorted(str(f) for f in cache.iterdir() if f.suffix.lower() in mi.IMAGE and f.stem in {str(n) for n in pasted})
     return {"media": media, "missing": missing, "other": other, "pasted": pasted, "pasted_files": cached,
             "failed": FAILED.findall(prompt)}
 
@@ -658,6 +662,8 @@ def main(argv):
                  "--scene", "--days"):
         if flag in rest:
             i = rest.index(flag)
+            if i + 1 >= len(rest):
+                raise SystemExit(f"{flag} needs a value; see --help")
             opts[flag] = rest[i + 1]
             del rest[i:i + 2]
     flags = {a for a in rest if a in ("--json", "--private")}

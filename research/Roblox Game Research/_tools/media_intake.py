@@ -390,7 +390,11 @@ def scan(budget_s=300, max_files=None, sources=None, out=print):
                 continue
             c = cache.get(key)
             if c and c["size"] == st.st_size and c["mtime"] == int(st.st_mtime) and c["id"] in reg:
-                continue  # unchanged since the last run
+                e = reg[c["id"]]
+                never_tried = e.get("video_fp") in (None, "pending: ffmpeg not installed")  # absent: scanned before video_fp
+                if e.get("kind") == "video" and never_tried and ffmpeg_ok():  # ffmpeg arrived after the first scan
+                    e["video_fp"] = video_fp(p) or "pending: ffmpeg could not read it"  # tried once, not on every scan
+                continue  # otherwise unchanged since the last run
             if (time.time() - start > budget_s) or (max_files is not None and done >= max_files):
                 complete = False
                 break

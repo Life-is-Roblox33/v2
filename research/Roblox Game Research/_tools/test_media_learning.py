@@ -195,6 +195,22 @@ def main():
             check("6 a trimmed highlight is flagged 'overlap' (look before calling it a duplicate)",
                   got["trim"]["class"] in ("overlap", "similar"), got["trim"])
 
+            # 6b. recordings scanned before ffmpeg was installed get their video fingerprint on the next scan
+            rec = tmp / "recs"
+            rec.mkdir()
+            shutil.copy(vid, rec / "roblox_capture.mp4")
+            real_ok = mi.ffmpeg_ok
+            mi.ffmpeg_ok = lambda: False
+            mi.scan(sources=[{"path": str(rec), "filter": "all"}], out=quiet)
+            mi.ffmpeg_ok = real_ok
+            reg = mi.load_json(mi.state_dir() / "registry.json", {})
+            before = [v.get("video_fp") for v in reg.values() if v.get("kind") == "video"]
+            mi.scan(sources=[{"path": str(rec), "filter": "all"}], out=quiet)
+            reg = mi.load_json(mi.state_dir() / "registry.json", {})
+            after = [v.get("video_fp") for v in reg.values() if v.get("kind") == "video"]
+            check("6b a recording scanned without ffmpeg is fingerprinted once ffmpeg is there",
+                  before and str(before[0]).startswith("pending") and len(after[0] or "") == 16 * mi.VIDEO_SAMPLES, (before, after))
+
         # 7. private / sensitive screenshot
         secret = blocks(up / "unreleased.png", 44)
         try:
@@ -225,6 +241,14 @@ def main():
         check("8 a path that is not there is reported, not invented", "1 path(s) not found" in ctx, ctx)
         ctx = hook(ri, {"prompt": "[Image #1] which game?", "session_id": "no-cache"})
         check("8 a CLI-pasted image with no file says the duplicate check could not run", "fingerprint pending" in ctx, ctx)
+        check("8 a quoted file name in an ordinary prompt is not an attachment",
+              hook(ri, {"prompt": 'rename "icon.png" to "logo.png" in the shop', "session_id": "s", "cwd": str(root)}) == "")
+        (root / "assets").mkdir()
+        blocks(root / "assets" / "logo.png", 9)
+        check("8 a path to an image inside the project is not an attachment",
+              hook(ri, {"prompt": f"fix the border in {root / 'assets' / 'logo.png'} please", "session_id": "s", "cwd": str(root)}) == "")
+        ctx = hook(ri, {"prompt": f"{a} what game is this", "session_id": "s", "cwd": str(root)})
+        check("8 a file dragged in from outside the project (plain path) is an attachment", "Media attached: 1 image" in ctx, ctx)
         (up / "notes.pdf").write_bytes(b"%PDF-1.4")
         check("8 a non-media attachment does not trigger research", hook(ri, {"prompt": f'@"{up / "notes.pdf"}" summarise', "session_id": "s"}) == "")
 
