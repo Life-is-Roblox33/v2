@@ -14,7 +14,7 @@ branch: task/17-local-media-intake-dedup-and-storage-aud
 - `media_intake.py`: private intake outside git (default `%USERPROFILE%\Roblox Media Intake`). Incremental scan, SHA-256 plus quick fingerprints for big recordings, perceptual image hashes, text similarity, confidentiality classes (default private), promotion gate to `_inbox/`, Android MTP detection with a manual fallback, storage report and recovery proposal, lock, atomic registry with `.prev` recovery.
 - Session hook prints one intake status line (counts only, read-only).
 - Fix: the research index changed order between Windows and Linux (index churn on every Windows session) and was written with CRLF. Lesson logged.
-- Docs: research hub *Local media intake*; PRIVATE_REPO_ARCHITECTURE *Studio intelligence layers and knowledge promotion*; OBSIDIAN_SYNC Graph View groups (proposal); studio README rows. CI runs the new self-test.
+- Docs: research hub *Local media intake*; PRIVATE_REPO_ARCHITECTURE *Studio intelligence layers and knowledge promotion*; OBSIDIAN_SYNC Graph View groups (configured on the owner PC; broken LihFolk query fixed); studio README rows. CI runs the new self-test.
 - Owner PC run: 26 distinct items (7 Roblox recordings, 1 skill zip, 18 screenshots). The screenshots were all reviewed visually: none are Roblox; they're marked sensitive locally. The skill zip is 170/170 files identical to `skills/`. Details stay in the local intake `_reports/`, not here.
 
 ## Verified
