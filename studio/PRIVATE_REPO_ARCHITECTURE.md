@@ -59,7 +59,7 @@ With Free, the private game repo keeps the local guard hooks (`dev/git-hooks`), 
 | Layer | Where (today → planned) | Holds | Class allowed |
 |---|---|---|---|
 | 1. Public foundation | `Life-is-Roblox33/v2` (this repo) | LihFolk vault, skills, generic tooling, generic lessons | public-safe |
-| 2. Private studio intelligence | Each developer's local intake (`media_intake.py`, outside git) → planned private repo `Life-is-Roblox33/studio-intel` (**not created; owner approval**) | Competitor research with media, analysed recordings, reusable unreleased mechanics, economy and monetization learnings | public-safe, private |
+| 2. Private studio intelligence | Each developer's local intake (`media_intake.py`, outside git, media) + private repo `Life-is-Roblox33/studio-intel` (notes; created 2026-12-02) | Competitor research with media, analysed recordings, reusable unreleased mechanics, economy and monetization learnings | public-safe, private |
 | 3. Private game repos | `Life-is-Roblox33/<game>` (scaffold: `dev/studio/new_game_repo.py`) | One game's source, design, live-ops data | confidential (that game) |
 
 **Promotion workflow** (a discovery moves *up* to a more shared layer only through these steps; it never moves down by accident):
@@ -72,7 +72,7 @@ With Free, the private game repo keeps the local guard hooks (`dev/git-hooks`), 
 6. **Record provenance:** source file or URL, date, who found it, and which game it came from (layer 2 only).
 7. **Version:** skill changes go through a PR that bumps the skill or plugin version (`checks.py plugin-version`), so both developers' Claude sessions pick them up with `studio.py skills-update`.
 
-**Prepared tooling (2026-12-02):** `upload_batch.py intel init|status|link` sets up `~/GitHub/studio-intel` as a local git repo (notes only, media git-ignored, no remote); `scaffold --private --class private|confidential` writes research there with the same formats and provenance as the public notes; `--consult` and the duplicate check include it on that PC; `intel link` joins it to the v2 vault for one Obsidian graph (the link is git-ignored). Creating `Life-is-Roblox33/studio-intel` and adding the remote is the owner's call ([MEDIA_LEARNING](MEDIA_LEARNING.md) → *Private studio intelligence*).
+**Prepared tooling (2026-12-02):** `upload_batch.py intel init|status|link` sets up `~/GitHub/studio-intel` as a local git repo (notes only, media git-ignored, no remote); `scaffold --private --class private|confidential` writes research there with the same formats and provenance as the public notes; `--consult` and the duplicate check include it on that PC; `intel link` joins it to the v2 vault for one Obsidian graph (the link is git-ignored). `Life-is-Roblox33/studio-intel` was created on 2026-12-02 with the owner's approval: private, not a fork, forking disabled, notes only, with a CI guard ([MEDIA_LEARNING](MEDIA_LEARNING.md) → *Private studio intelligence*).
 
 Until the private repo exists, layer 2 is per developer: each developer's intake registry is local, and only promoted, public-safe knowledge reaches the other developer through this repo. djacheta doesn't have to redo research that has been promoted. Unpromoted local findings stay on the PC where they were made: that's a known gap, and the private `studio-intel` repo closes it.
 

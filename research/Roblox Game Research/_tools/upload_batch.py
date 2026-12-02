@@ -558,20 +558,21 @@ def recent(days=7, out=print, private=True):
 INTEL_README = """# studio-intel (private)
 
 Private studio intelligence for Life-is-Roblox33: competitor research with media analysis, reusable unreleased
-mechanics, economy and monetization learnings. **Never public.** Planned remote: the private repository
-`Life-is-Roblox33/studio-intel` (not created: the owner creates it, see v2 `studio/PRIVATE_REPO_ARCHITECTURE.md`).
+mechanics, economy and monetization learnings. **Never public.** Remote: the private repository
+`Life-is-Roblox33/studio-intel` (created 2026-12-02); `intel init` clones it when you have access.
 
 - Notes only: original media stay in each developer's local media intake, never here.
 - Same note formats as v2 `research/` (`upload_batch.py scaffold --private ...`).
-- Until a remote exists, this folder exists on one PC only and is **not shared** with the other developer.
+- Without a remote this folder exists on one PC only and is **not shared** with the other developer.
 """
+INTEL_URL = os.environ.get("STUDIO_INTEL_URL", "https://github.com/Life-is-Roblox33/studio-intel.git")
 INTEL_GITIGNORE = "".join(f"*{e}\n" for e in sorted(MEDIA)) + ".obsidian/workspace*.json\n.trash/\n"
 
 
 def git_out(cwd, *args):
     try:
         r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=30)
-        return r.returncode, r.stdout.strip()
+        return r.returncode, (r.stdout if r.returncode == 0 else r.stdout + r.stderr).strip()
     except (OSError, subprocess.TimeoutExpired):
         return 1, ""
 
@@ -580,7 +581,11 @@ def intel(cmd, out=print):
     root = intel_root()
     if ri.ROOT.resolve() == root or ri.ROOT.resolve() in root.parents:
         raise SystemExit(f"refused: {root} is inside the public repo; set STUDIO_INTEL to a folder outside it")
-    if cmd == "init":
+    if cmd == "init" and not root.exists():
+        code, msg = git_out(root.parent if root.parent.exists() else Path.home(), "clone", INTEL_URL, str(root))
+        out(f"cloned {INTEL_URL} -> {root}" if code == 0 else
+            f"could not clone {INTEL_URL} (no access yet? ask the owner): creating a local-only folder instead")
+    if cmd == "init" and git_out(root, "remote", "get-url", "origin")[0] != 0:  # a clone brings its own layout
         for d in ("research/TikTok Notes", "research/Games"):
             (root / d).mkdir(parents=True, exist_ok=True)
         for name, body in (("README.md", INTEL_README), (".gitignore", INTEL_GITIGNORE),
@@ -590,7 +595,8 @@ def intel(cmd, out=print):
                 (root / name).write_text(body, encoding="utf-8", newline="\n")
         if not (root / ".git").exists():
             git_out(root, "init", "-b", "main")
-        out(f"studio-intel ready at {root} (local git, no remote).")
+        code, _ = git_out(root, "remote", "get-url", "origin")
+        out(f"studio-intel ready at {root}" + ("" if code == 0 else " (local git, no remote)."))
     if cmd in ("init", "status"):
         if not root.exists():
             out(f"studio-intel: not set up ({root}); `upload_batch.py intel init` creates it locally")
@@ -601,13 +607,24 @@ def intel(cmd, out=print):
         st = {"exists": True, "notes": notes, "remote": remote if code == 0 else "", "uncommitted": len(dirty.splitlines())}
         if not st["remote"]:
             out(f"studio-intel: {notes} note(s), {st['uncommitted']} uncommitted change(s). NOT synchronized: no remote. "
-                "The private repo Life-is-Roblox33/studio-intel does not exist yet (owner approval needed); "
+                f"Run `intel init` in a fresh folder to clone {INTEL_URL} (needs access from the owner); until then "
                 "private findings stay on this PC.")
         else:
             git_out(root, "fetch", "--quiet", "origin")
             _, ab = git_out(root, "rev-list", "--left-right", "--count", "HEAD...@{u}")
             out(f"studio-intel: {notes} note(s), {st['uncommitted']} uncommitted; remote {remote}; ahead/behind {ab or '?'}")
         return st
+    if cmd == "pull":  # session start: fast-forward only, never merges, never touches local edits
+        code, _ = git_out(root, "remote", "get-url", "origin")
+        if not root.exists() or code != 0:
+            return "no remote"
+        _, dirty = git_out(root, "status", "--porcelain", "--untracked-files=no")
+        if dirty:
+            return "local changes: not pulled (run `intel sync`)"
+        code, msg = git_out(root, "pull", "--ff-only", "--quiet")
+        return "up to date" if code == 0 else "pull needs `intel sync` (diverged or offline)"
+    if cmd == "sync":
+        return intel_sync(root, out)
     if cmd == "link":
         link = ri.ROOT / "studio-intel"
         if not root.exists():
@@ -621,7 +638,47 @@ def intel(cmd, out=print):
             link.symlink_to(root, target_is_directory=True)
         out(f"linked {link} -> {root} (git-ignored: Obsidian shows it in the same graph, git never commits it)")
         return link
-    raise SystemExit("usage: intel init|status|link")
+    raise SystemExit("usage: intel init|status|pull|sync|link")
+
+
+def intel_sync(root, out=print):
+    """Commit this developer's private notes and exchange them with the private repo: guard, commit with explicit
+    paths, merge origin/main (never rebase, never force), push. Stops and reports on any conflict."""
+    code, remote = git_out(root, "remote", "get-url", "origin")
+    if code != 0:
+        out("studio-intel: no remote; nothing synchronized (private notes stay on this PC)")
+        return "no remote"
+    _, dirty = git_out(root, "status", "--porcelain", "--", "research")
+    if dirty:
+        git_out(root, "add", "--", "research")
+        guard = root / "tools" / "guard.py"
+        if guard.exists():
+            r = subprocess.run([sys.executable, str(guard), "--staged"], cwd=root, capture_output=True, text=True)
+            if r.returncode != 0:
+                git_out(root, "reset", "-q", "--", "research")
+                out("studio-intel: guard refused the change, nothing committed:\n" + r.stdout.strip())
+                return "guard failed"
+        code, msg = git_out(root, "commit", "-q", "-m", f"research: {mi.now()[:10]} {developer()}")
+        if code != 0:
+            out(f"studio-intel: commit failed: {msg}")
+            return "commit failed"
+    _, branch = git_out(root, "rev-parse", "--abbrev-ref", "HEAD")
+    branch = branch or "main"
+    if git_out(root, "fetch", "--quiet", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")[0] != 0:
+        if git_out(root, "ls-remote", "--exit-code", "origin")[0] not in (0, 2):
+            out("studio-intel: offline; committed locally, not pushed")
+            return "offline"
+    if git_out(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}")[0] == 0:
+        code, msg = git_out(root, "merge", "--no-edit", "--quiet", f"origin/{branch}")
+        if code != 0:
+            _, unmerged = git_out(root, "diff", "--name-only", "--diff-filter=U")
+            git_out(root, "merge", "--abort")
+            out("studio-intel: " + (f"merge conflict in {unmerged.replace(chr(10), ', ')}" if unmerged else f"merge failed ({msg})")
+                + "; nothing pushed. Resolve by hand.")
+            return "conflict" if unmerged else "merge failed"
+    code, msg = git_out(root, "push", "--quiet", "-u", "origin", f"HEAD:refs/heads/{branch}")
+    out("studio-intel: synchronized" if code == 0 else f"studio-intel: push failed ({msg or 'no detail'})")
+    return "synchronized" if code == 0 else "push failed"
 
 
 def subjects(creator=None, out=print):

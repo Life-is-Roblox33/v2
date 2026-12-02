@@ -595,7 +595,7 @@ def intake_line():
             "(`media_intake.py status`; analyze only when the owner asks).")
 
 
-def shared_lines():
+def shared_lines(sync=False):
     """Session-start lines from upload_batch (lazy import: it imports this module): research the developers added
     lately, rows an interrupted analysis left unfilled, and whether private findings are shared yet."""
     try:
@@ -615,10 +615,14 @@ def shared_lines():
         msg.append(f"{len(todo)} research row(s) were left unfilled by an interrupted analysis "
                    "(`upload_batch.py incomplete`): resume them.")
     if ub.intel_root().exists():
-        code, _ = ub.git_out(ub.intel_root(), "remote", "get-url", "origin")  # offline: no fetch in a hook
+        code, _ = ub.git_out(ub.intel_root(), "remote", "get-url", "origin")
         if code != 0:
             msg.append("Private studio-intel notes exist on this PC only (no remote yet): they are NOT shared with "
                        "the other developer.")
+        elif sync:  # fast-forward only: brings in the other developer's private research, never merges or overwrites
+            st = ub.intel("pull", out=quiet)
+            if st != "up to date":
+                msg.append(f"Private studio-intel: {st}.")
     return msg
 
 
@@ -669,7 +673,7 @@ def hook_session():
         msg.append(f"{len(data['unsorted'])} file(s) in Media/_Unsorted need a game.")
     if intake_line():
         msg.append(intake_line())
-    msg += shared_lines()
+    msg += shared_lines(sync=True)
     if msg:
         print(context_json("SessionStart", "Roblox Game Research: " + " ".join(msg)))
 

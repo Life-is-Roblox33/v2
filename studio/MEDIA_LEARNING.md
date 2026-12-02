@@ -52,21 +52,17 @@ Measured limits: heavy crops (more than about 10% per side) fall through to `new
 - **Recovery:** git history for notes; `.prev` copies for the intake registry.
 - **Retrieval:** the session hook lists research either developer added in the last 7 days. `--consult` searches game notes, TikTok notes, the LihFolk vault and the private studio-intel notes on this PC.
 
-## Private studio intelligence (prepared, not shared yet)
+## Private studio intelligence (`Life-is-Roblox33/studio-intel`, created 2026-12-02)
 
-`upload_batch.py intel init` creates `~/GitHub/studio-intel`: a local git repo with no remote, notes only. Media file types are git-ignored there too. `scaffold --private` writes notes there. `intel status` says plainly whether they are shared. **Until the owner approves and creates the private repo `Life-is-Roblox33/studio-intel`, private findings stay on the PC where they were made.** When it exists:
+A private, non-fork repository that holds **notes only** (media types are git-ignored there, and its CI `tools/guard.py` refuses media, files over 1 MB, credentials and local user paths). Each developer clones it to `~/GitHub/studio-intel`, next to the v2 clone (`upload_batch.py intel init` clones it; `onboard.ps1 -Install` does it for you).
 
-```bash
-git -C ~/GitHub/studio-intel remote add origin https://github.com/Life-is-Roblox33/studio-intel.git
-```
+- **Write:** `scaffold --private --class private|confidential` writes into it, with the same rows and provenance as public notes.
+- **Sync, automatic where safe:** the session-start hook fast-forwards it (`intel pull`, which never merges and never touches local edits). After research, `intel sync` (skill step, `/studio-end`) runs the guard, commits the `research/` changes, merges `origin/main` (no rebase, no force) and pushes. A real conflict stops the sync with the files named, and nothing is pushed.
+- **Boundaries:** nothing private enters v2. `scaffold` refuses a non-public-safe class without `--private`. `audit` and the public tools never read the private folder. Promotion to v2 happens only as a rewritten, public-safe technique through a v2 PR (PRIVATE_REPO_ARCHITECTURE → promotion workflow).
+- **Recovery:** git history on GitHub plus every clone. Never force-push, never rewrite history.
+- **Plan limits (GitHub Free organization):** branch protection, rulesets and required reviews on **private** repositories, and secret-scanning push protection, need a paid plan (GitHub Team, or Advanced Security for push protection). Until then the CI guard reports problems after a push but can't block it, and the local tools block them before commit.
 
-```bash
-git -C ~/GitHub/studio-intel push -u origin main
-```
-
-djacheta then clones it to `~/GitHub/studio-intel`. Private notes sync through that repo's own branches and PRs. Nothing private ever enters v2: `scaffold` refuses a non-public-safe class without `--private`, and `audit` and the public tools never read the private folder.
-
-**One Obsidian graph, two repos:** `upload_batch.py intel link` creates `v2-vault/studio-intel` as a junction (Windows) or symlink to the private folder. Obsidian shows public and private notes in one vault and graph. The link is git-ignored (`/studio-intel` in `.gitignore`), so the public repo never commits it. Game-specific private repos can be linked the same way, read-only.
+**One Obsidian graph, two repos:** `upload_batch.py intel link` creates `v2-vault/studio-intel` as a junction (Windows) or symlink to the private clone. Obsidian shows public and private notes in one vault and graph. The link is git-ignored (`/studio-intel` in `.gitignore`), so the public repo never commits it. Game-specific private repos can be linked the same way.
 
 ## Usage (both developers)
 
@@ -87,6 +83,7 @@ djacheta then clones it to `~/GitHub/studio-intel`. Private notes sync through t
 | User environment variable `STUDIO_DEVELOPER=<your GitHub login>` (otherwise the `gh` login is cached in `.studio-local/developer`) | optional | recommended |
 | `V2_REPO` = your v2 clone, if it isn't `~/GitHub/v2-vault` (used by the plugin hook in other repos) | check (#17 left it pending) | if different |
 | Android: Claude app → Code → choose repo `Life-is-Roblox33/v2`, with GitHub connected on **your own** Claude account | | yes |
-| After the owner creates studio-intel: clone it to `~/GitHub/studio-intel`, then run `upload_batch.py intel link` | later | later |
+| Collaborator access to `Life-is-Roblox33/studio-intel` (owner adds djacheta with Write; djacheta accepts the invitation) | owner | accept invite |
+| Everything above in one go: Claude Code command `/media-setup` (runs `setup\onboard.ps1 -Install -SkipStudio`, then a live test) | yes | yes |
 
 **Live checks still to do** (each developer, once): (1) in Windows Claude Code inside the v2 clone, drag in one Roblox screenshot with no words, and confirm the reply has six lines and the note gains a provenance row with your login; (2) attach the same file again, and confirm `Duplicates: 1`; (3) on Android Code, attach one screenshot; (4) after the other developer's PR merges, confirm `/studio-start` shows their research.

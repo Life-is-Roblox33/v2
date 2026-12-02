@@ -108,6 +108,7 @@ def main():
     import upload_batch as ub
     import research_index as ri
     import media_intake as mi
+    ub.INTEL_URL = str(tmp / "no-such-remote.git")  # never clone the real private repo from a test
     try:
         root = tmp / "repo"
         notes = root / "research" / "TikTok Notes"
@@ -233,6 +234,45 @@ def main():
             check("7 'private' without --private is refused", False)
         except SystemExit:
             check("7 'private' without --private is refused", True)
+
+        # 7b. private sync between two developers through a private remote (real git, bare repo as the "GitHub" side)
+        bare = tmp / "studio-intel.git"
+        git(tmp, "init", "-q", "--bare", "-b", "main", str(bare))
+        seed = tmp / "seed"
+        (seed / "tools").mkdir(parents=True)
+        (seed / "tools" / "guard.py").write_text("import subprocess,sys\nfs=subprocess.run(['git','diff','--cached','--name-only'],"
+                                                "capture_output=True,text=True).stdout.split()\nsys.exit(1 if any(f.endswith('.png') for f in fs) else 0)\n")
+        git(seed, "init", "-q", "-b", "main")
+        git(seed, "add", "-A")
+        git(seed, "commit", "-q", "-m", "seed")
+        git(seed, "push", "-q", str(bare), "main")
+        ub.INTEL_URL = str(bare)
+        clones = {}
+        for dev in ("username34577", "djacheta"):
+            os.environ["STUDIO_INTEL"] = str(tmp / f"intel-{dev}")
+            ub.intel("init", out=quiet)
+            for k in ("user.name", "user.email"):
+                git(ub.intel_root(), "config", k, "t@t" if k == "user.email" else dev)
+            clones[dev] = ub.intel_root()
+        check("7b intel init clones the private repo for each developer", all((c / "tools" / "guard.py").exists() for c in clones.values()))
+        for dev, seed_n in (("username34577", 71), ("djacheta", 72)):
+            os.environ["STUDIO_INTEL"], os.environ["STUDIO_DEVELOPER"] = str(clones[dev]), dev
+            n = clones[dev] / "research" / "TikTok Notes" / f"screenshots-{day}-{dev}.md"
+            ub.scaffold(n, "own", [str(blocks(up / f"p{seed_n}.png", seed_n))], out=quiet, cls="private", private=True)
+            fill(n)
+        os.environ["STUDIO_INTEL"], os.environ["STUDIO_DEVELOPER"] = str(clones["username34577"]), "username34577"
+        r1 = ub.intel("sync", out=quiet)
+        os.environ["STUDIO_INTEL"], os.environ["STUDIO_DEVELOPER"] = str(clones["djacheta"]), "djacheta"
+        r2 = ub.intel("sync", out=quiet)  # behind the owner's push: merges, then pushes
+        os.environ["STUDIO_INTEL"], os.environ["STUDIO_DEVELOPER"] = str(clones["username34577"]), "username34577"
+        r3 = ub.intel("pull", out=quiet)
+        got = sorted(p.name for p in (clones["username34577"] / "research" / "TikTok Notes").glob("*.md"))
+        check("7b concurrent private contributions both arrive on both PCs (no overwrite)",
+              (r1, r2, r3) == ("synchronized", "synchronized", "up to date") and len(got) == 2, (r1, r2, r3, got))
+        shutil.copy(up / "p71.png", clones["username34577"] / "research" / "leak.png")
+        check("7b the guard refuses media in the private repo; nothing committed", ub.intel("sync", out=quiet) == "guard failed")
+        (clones["username34577"] / "research" / "leak.png").unlink()
+        os.environ["STUDIO_INTEL"] = str(tmp / "intel")
 
         # 8. unsupported / failed mobile attachments
         ctx = hook(ri, {"prompt": "[2 attachments did not arrive] what is this game?", "session_id": "s3"})

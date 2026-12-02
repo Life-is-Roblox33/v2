@@ -409,6 +409,60 @@ if (Test-Path $extFile) {
     }
 }
 
+# ------------------------------------------------------------------------------------------------ media learning (studio/MEDIA_LEARNING.md)
+if ($claude -and (Test-Path (Join-Path $RepoPath ".claude-plugin\plugin.json"))) {
+    $want = (Get-Content -Raw (Join-Path $RepoPath ".claude-plugin\plugin.json") | ConvertFrom-Json).version
+    $have = Join-Path $env:USERPROFILE ".claude\plugins\cache\lihfolk\lihfolk\$want"
+    if (Test-Path $have) { Add-Result "LihFolk plugin version" "OK" $want }
+    elseif (Confirm-Step "Update the LihFolk plugin to $want (claude plugin marketplace update + plugin update)?") {
+        & $claude plugin marketplace update lihfolk
+        & $claude plugin update "lihfolk@lihfolk"
+        Add-Result "LihFolk plugin version" "FIXED" "updated to $want (restart Claude Code)"
+    } else { Add-Result "LihFolk plugin version" "WARN" "installed plugin is older than $want" "claude plugin marketplace update lihfolk; claude plugin update lihfolk@lihfolk; restart Claude Code" }
+}
+if ($py) {
+    $pyArgs = @(); if ((Split-Path -Leaf $py) -eq "py.exe") { $pyArgs = @("-3") }
+    $null = & $py @pyArgs -c "import PIL" 2>&1
+    if ($LASTEXITCODE -eq 0) { Add-Result "Pillow" "OK" "perceptual image hashes available" }
+    elseif (Confirm-Step "Install Pillow (python -m pip install --user pillow; image duplicate detection)?") {
+        & $py @pyArgs -m pip install --user --quiet pillow
+        if ($LASTEXITCODE -eq 0) { Add-Result "Pillow" "INSTALLED" "pip --user" } else { Add-Result "Pillow" "FAIL" "pip failed" "python -m pip install --user pillow" }
+    } else { Add-Result "Pillow" "MISSING" "only exact duplicates are detected without it" "python -m pip install --user pillow" }
+}
+$ffmpeg = Find-Exe "ffmpeg"
+if (-not $ffmpeg -and $Install) { if (Install-Winget "Gyan.FFmpeg" "FFmpeg (video frames and fingerprints)") { $ffmpeg = Find-Exe "ffmpeg" } }
+if ($ffmpeg -and (Find-Exe "ffprobe")) { Add-Result "FFmpeg" "OK" $ffmpeg }
+else { Add-Result "FFmpeg" "MISSING" "videos get no frames or fingerprints" "Rerun with -Install (winget install Gyan.FFmpeg), then open a new terminal" }
+if ($login) {
+    $dev = [Environment]::GetEnvironmentVariable("STUDIO_DEVELOPER", "User")
+    if ($dev -eq $login) { Add-Result "STUDIO_DEVELOPER" "OK" $dev }
+    elseif (-not $CheckOnly) {
+        [Environment]::SetEnvironmentVariable("STUDIO_DEVELOPER", $login, "User")
+        Add-Result "STUDIO_DEVELOPER" "FIXED" "user environment variable -> $login (research provenance; restart Claude Code)"
+    } else { Add-Result "STUDIO_DEVELOPER" "WARN" "not set (research provenance falls back to the gh login)" "Rerun without -CheckOnly" }
+}
+if ($py -and (Test-Path (Join-Path $RepoPath "research\Roblox Game Research\_tools\upload_batch.py"))) {
+    $ub = Join-Path $RepoPath "research\Roblox Game Research\_tools\upload_batch.py"
+    $mi = Join-Path $RepoPath "research\Roblox Game Research\_tools\media_intake.py"
+    $intel = Join-Path $env:USERPROFILE "GitHub\studio-intel"
+    if ($env:STUDIO_INTEL) { $intel = $env:STUDIO_INTEL }
+    if (-not $CheckOnly) { $null = & $py @pyArgs $mi init 2>&1; Add-Result "Local media intake" "OK" "~\Roblox Media Intake (outside git, private)" }
+    if (Test-Path (Join-Path $intel ".git")) { Add-Result "studio-intel clone" "OK" $intel }
+    elseif (Confirm-Step "Clone the PRIVATE studio-intel repository into $intel (needs access from the owner)?") {
+        $null = & $py @pyArgs $ub intel init 2>&1
+        $remote = $null
+        if (Test-Path (Join-Path $intel ".git")) { $remote = (& $git -C $intel remote get-url origin 2>$null) }
+        if ($remote) { Add-Result "studio-intel clone" "FIXED" "cloned to $intel" }
+        else { Add-Result "studio-intel clone" "WARN" "no access yet: created a local-only folder" "Ask the owner to add you to Life-is-Roblox33/studio-intel (Write), accept the invitation, then delete $intel and rerun" }
+    } else { Add-Result "studio-intel clone" "MISSING" "private research is not available on this PC" "Rerun with -Install (needs access to Life-is-Roblox33/studio-intel)" }
+    $link = Join-Path $RepoPath "studio-intel"
+    if (Test-Path $link) { Add-Result "Obsidian: studio-intel link" "OK" "private notes appear in the v2 vault graph (git-ignored)" }
+    elseif ((Test-Path (Join-Path $intel ".git")) -and -not $CheckOnly) {
+        $null = & $py @pyArgs $ub intel link 2>&1
+        if (Test-Path $link) { Add-Result "Obsidian: studio-intel link" "FIXED" "junction $link -> $intel (git-ignored)" } else { Add-Result "Obsidian: studio-intel link" "FAIL" "could not create the junction" "python `"$ub`" intel link" }
+    } else { Add-Result "Obsidian: studio-intel link" "WARN" "not linked" "python `"$ub`" intel link   (after the clone)" }
+}
+
 # ------------------------------------------------------------------------------------------------ repo self-tests
 if (-not $SkipTests -and $py -and (Test-Path (Join-Path $RepoPath "dev\studio\checks.py"))) {
     Push-Location $RepoPath
