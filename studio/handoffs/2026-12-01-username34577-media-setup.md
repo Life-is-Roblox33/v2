@@ -32,7 +32,7 @@ Finish on the Windows PC what the cloud session could not: CI, review, Windows v
 - Android Code and cloud uploads (no phone connected; not testable from this PC).
 - GitHub Actions on PR #20: **Actions is disabled for the v2 repository** (dispatch API: HTTP 422 "Actions has been disabled for this repository", while the repo setting reads enabled; the org's other repo ran at 00:42). No CI has run since 2026-12-02 00:15 UTC.
 
-## Not done / blockers (owner)
+## Not done / next
 1. Re-enable Actions for `Life-is-Roblox33/v2` (Settings → Actions → General; if it is already "allow all", check the organization's Actions policy or GitHub support). My attempt to re-assert it through the API was blocked by the session's permission policy.
 2. Then: let CI run on PR #20 (push or re-run), merge after green.
 3. Branch protection: `powershell -File setup\github-protect-main.ps1 -Apply -TaskBranches` and type APPLY yourself (the script requires a human confirmation). Do it **after** Actions works, or every non-admin merge is blocked by required checks that can't run.
