@@ -15,7 +15,7 @@ Built on existing pieces: skill `game-research` section D, `upload_batch.py` + `
 2. **Duplicates.** `upload_batch.py scan` compares each file with every fingerprint cited in notes (public notes, plus private studio-intel notes on this PC), the repo media registry and the local intake. It also catches rows an interrupted analysis left unfilled. Then `--consult` checks for overlapping knowledge.
 3. **Analysis.** Claude reads each image. For a video, it reads timestamped frames from `upload_batch.py frames`. Findings are labelled Observed, Inferred, Verified or Unverified.
 4. **Knowledge.** `scaffold` adds rows (fingerprint, relation) and a provenance row (date, contributor, source, items, class, completeness). Claude fills in the findings, merges techniques into `research/Visual Playbook.md` and the game or vault notes with backlinks, and reruns the indexes.
-5. **Classification.** Public-safe findings go into the public repo through a PR. Private or confidential findings go to the private studio-intel folder (`--private`). Media files never go into any repo.
+5. **Classification (default private).** Competitive research goes to the private studio-intel folder by default (`scaffold` without flags; `--class confidential` for our own unreleased games). Only a general, public-safe technique goes to the public repo, with `scaffold --public` and a reviewed PR (owner decision 2026-12-01). Media files never go into any repo.
 6. **Sharing.** Commit, push the session branch, then open or update the research PR. After the merge, the other developer's `/studio-start` pulls it in. Their session hook then lists the new research by contributor (`upload_batch.py recent`), and their `--consult` finds it.
 7. **Reply.** Six lines: Research processed / Game / New discoveries / Duplicates / Knowledge / Shared status. Claude claims only what actually succeeded.
 
@@ -56,9 +56,9 @@ Measured limits: heavy crops (more than about 10% per side) fall through to `new
 
 A private, non-fork repository that holds **notes only** (media types are git-ignored there, and its CI `tools/guard.py` refuses media, files over 1 MB, credentials and local user paths). Each developer clones it to `~/GitHub/studio-intel`, next to the v2 clone (`upload_batch.py intel init` clones it; `onboard.ps1 -Install` does it for you).
 
-- **Write:** `scaffold --private --class private|confidential` writes into it, with the same rows and provenance as public notes.
+- **Write:** `scaffold` (default) or `scaffold --class confidential` writes into it, with the same rows and provenance as public notes. It refuses until `intel init` has made a real clone, so private notes always reach the other developer.
 - **Sync, automatic (no one has to ask):** session start fast-forwards the clone (`intel pull`), or, when this PC has unshared private notes (an interrupted session, a failed push), runs the guarded `intel sync` first. A `SessionEnd` hook runs `intel sync` when a session ends (status in `.studio-local/intel-sync.log`). An hourly scheduled task (`Studio Intel pull (fast-forward only)`, installed by `onboard.ps1`) keeps Obsidian current between sessions; it never commits or merges. `intel sync` runs the guard, commits only `research/`, merges `origin/main` (no rebase, no force) and pushes; a real conflict stops it with the files named, nothing is pushed, and the next session reports it. Verified against the real private repo on the owner PC (2026-12-01).
-- **Boundaries:** nothing private enters v2. `scaffold` refuses a non-public-safe class without `--private`. `audit` and the public tools never read the private folder. Promotion to v2 happens only as a rewritten, public-safe technique through a v2 PR (PRIVATE_REPO_ARCHITECTURE → promotion workflow).
+- **Boundaries:** nothing private enters v2. `scaffold --public` accepts only class public-safe, and the `private-paths` check (pre-commit, pre-push, CI) refuses anything under the `studio-intel/` link on every branch. `audit` and the public tools never read the private folder. Promotion to v2 happens only as a rewritten, public-safe technique through a v2 PR (PRIVATE_REPO_ARCHITECTURE → promotion workflow).
 - **Recovery:** git history on GitHub plus every clone. Never force-push, never rewrite history.
 - **Plan limits (GitHub Free organization):** branch protection, rulesets and required reviews on **private** repositories, and secret-scanning push protection, need a paid plan (GitHub Team, or Advanced Security for push protection). Until then the CI guard reports problems after a push but can't block it, and the local tools block them before commit.
 
@@ -86,4 +86,18 @@ A private, non-fork repository that holds **notes only** (media types are git-ig
 | Collaborator access to `Life-is-Roblox33/studio-intel` (owner adds djacheta with Write; djacheta accepts the invitation) | owner | accept invite |
 | Everything above in one go: Claude Code command `/media-setup` (runs `setup\onboard.ps1 -Install -SkipStudio`, then a live test) | yes | yes |
 
+## Live tests (each developer, once, on their own PC; real sessions, not simulations)
+
+Restart Claude Code after setup first (plugin 2.6.1+, `STUDIO_DEVELOPER`). Use a Roblox screenshot and a short clip of your own; the owner's PC has ready-made ones in `~\Roblox Media Intake\Pending Analysis\live-test\` (a gameplay screenshot and a 20 s clip cut from a longer recording). Never use personal screenshots.
+
+| # | Where | Do | Expect (pass) |
+|---|---|---|---|
+| 1 | Windows Claude Code in `~\GitHub\v2-vault` | Drag the screenshot in. No words | Six-line reply without being asked; `Duplicates: 0`; a new row with your login in a **private** studio-intel note; `Shared status: synchronized privately` (or why not) |
+| 2 | same session | Drag the same screenshot again | `Duplicates: 1` (exact, names the note); no new row |
+| 3 | same | Drag the 20 s clip | Frames extracted with timestamps; completeness `frames:<n>`, never "full"; `overlap` with an earlier recording if one is registered |
+| 4 | same | Paste a screenshot with Ctrl+V instead | Analysed; the reply says the duplicate check could not run (no file path) unless the image cache was found |
+| 5 | Android: Claude app → Code → repo `Life-is-Roblox33/v2` | Attach one Roblox screenshot | Same six-line reply in the cloud session; private finding staged; `intel sync` works only if that session can reach `studio-intel` (else "staged privately, not shared": resend on the PC) |
+| 6 | Other developer's PC, next session | Start Claude Code | Session hook lists your research by contributor; Obsidian shows the note (after its first index) |
+
+Record results in `studio/handoffs/<date>-<you>-media-setup.md`, marked **Verified** only for what you actually saw.
 **Live checks still to do** (each developer, once): (1) in Windows Claude Code inside the v2 clone, drag in one Roblox screenshot with no words, and confirm the reply has six lines and the note gains a provenance row with your login; (2) attach the same file again, and confirm `Duplicates: 1`; (3) on Android Code, attach one screenshot; (4) after the other developer's PR merges, confirm `/studio-start` shows their research.

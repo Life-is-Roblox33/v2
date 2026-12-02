@@ -46,6 +46,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 		fi
 	fi
 	if [ -n "$PY" ] && [ -n "$range" ]; then
+		if ! out=$("$PY" "$ROOT/dev/studio/checks.py" private-paths --range "$range" 2>&1); then
+			say "private studio-intel content in commits pushed to '$branch' (this repo is PUBLIC):"
+			printf '%s\n' "$out" | grep -v '^\[' | head -20 >&2
+			status=1
+		fi
 		if ! out=$("$PY" "$ROOT/dev/studio/checks.py" secrets --range "$range" 2>&1); then
 			say "possible secret in commits pushed to '$branch':"
 			printf '%s\n' "$out" | grep -v '^\[' | head -20 >&2

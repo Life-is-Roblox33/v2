@@ -15,6 +15,7 @@ images never enter the repo (it is public). Only their fingerprints and Claude's
     python upload_batch.py recent [--days 7]                 # research added lately, by contributor
     python upload_batch.py intel init|status|link            # private studio-intel notes (local until approved)
 
+scaffold writes PRIVATE studio-intel notes by default (competitive research); --public (class public-safe only) writes a v2 note.
 scaffold options: --contributor <login> (default: STUDIO_DEVELOPER, then the cached GitHub login),
   --source "chat upload" | "phone" | "PC", --class public-safe|private|confidential, --analysis full|partial|frames:<n>,
   --private (write the note into the private studio-intel folder instead of the public repo).
@@ -518,7 +519,7 @@ def attachment_context(event, budget_s=8.0):
     if att["failed"]:
         lines.append("Some attachments did not arrive: say which, and ask the developer to resend them.")
     lines.append("Tool: python \"research/Roblox Game Research/_tools/upload_batch.py\" (scan, frames, scaffold "
-                 "--contributor, --private for anything not public-safe). Reply in the short 6-line format "
+                 "--contributor; notes are PRIVATE studio-intel by default, --public only for a general public-safe technique, then " "`intel sync`). Reply in the short 6-line format "
                  "(Research processed / Game / New discoveries / Duplicates / Knowledge / Shared status) and "
                  "claim only what actually succeeded.")
     if time.monotonic() - start > budget_s:
@@ -663,17 +664,10 @@ def intel(cmd, out=print):
             _, ab = git_out(root, "rev-list", "--left-right", "--count", "HEAD...@{u}")
             out(f"studio-intel: {notes} note(s), {st['uncommitted']} uncommitted; remote {remote}; ahead/behind {ab or '?'}")
         return st
-    if cmd == "pull":  # session start: fast-forward only, never merges, never touches local edits
-        code, _ = git_out(root, "remote", "get-url", "origin")
-        if not root.exists() or code != 0:
-            return "no remote"
-        _, dirty = git_out(root, "status", "--porcelain", "--untracked-files=no")
-        if dirty:
-            return "local changes: not pulled (run `intel sync`)"
-        code, msg = git_out(root, "pull", "--ff-only", "--quiet")
-        return "up to date" if code == 0 else "pull needs `intel sync` (diverged or offline)"
-    if cmd == "sync":
-        return intel_sync(root, out)
+    if cmd in ("pull", "sync"):
+        st = _intel_pull_or_sync(root, cmd, out)
+        log_intel(cmd, st)
+        return st
     if cmd == "link":
         link = ri.ROOT / "studio-intel"
         if not root.exists():
@@ -688,6 +682,51 @@ def intel(cmd, out=print):
         out(f"linked {link} -> {root} (git-ignored: Obsidian shows it in the same graph, git never commits it)")
         return link
     raise SystemExit("usage: intel init|status|pull|sync|link")
+
+
+OK_STATES = ("up to date", "synchronized")
+
+
+def intel_log_path():
+    """git-ignored log read by the session-start hook (STUDIO_INTEL_LOG overrides it, e.g. in tests)."""
+    return Path(os.environ.get("STUDIO_INTEL_LOG") or (ri.ROOT / ".studio-local" / "intel-sync.log"))
+
+
+def log_intel(cmd, st):
+    """One line per pull/sync, whoever ran it (session start/end hook, hourly task, a person): failures are never
+    silent, and the next session start reports them until a later run succeeds."""
+    try:
+        log = intel_log_path()
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with open(log, "a", encoding="utf-8", newline="\n") as f:
+            f.write(f"{mi.now()} {os.environ.get('STUDIO_INTEL_TRIGGER', 'manual')} {cmd} {st}\n")
+    except OSError:
+        pass
+
+
+def last_intel_failure():
+    """The latest logged pull/sync if it failed (and nothing succeeded after it), else None."""
+    try:
+        lines = intel_log_path().read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    if not lines:
+        return None
+    last = lines[-1]
+    return None if any(last.endswith(" " + s) for s in OK_STATES) else last
+
+
+def _intel_pull_or_sync(root, cmd, out):
+    if cmd == "pull":  # session start: fast-forward only, never merges, never touches local edits
+        code, _ = git_out(root, "remote", "get-url", "origin")
+        if not root.exists() or code != 0:
+            return "no remote"
+        _, dirty = git_out(root, "status", "--porcelain", "--untracked-files=no")
+        if dirty:
+            return "local changes: not pulled (run `intel sync`)"
+        code, msg = git_out(root, "pull", "--ff-only", "--quiet")
+        return "up to date" if code == 0 else "pull needs `intel sync` (diverged or offline)"
+    return intel_sync(root, out)
 
 
 def intel_sync(root, out=print):
@@ -765,26 +804,33 @@ def main(argv):
     cmd, rest = argv[0], argv[1:]
     opts = {}
     for flag in ("--note", "--creator", "--contributor", "--source", "--class", "--analysis", "--out", "--max",
-                 "--scene", "--days"):
+                 "--scene", "--days", "--trigger"):
         if flag in rest:
             i = rest.index(flag)
             if i + 1 >= len(rest):
                 raise SystemExit(f"{flag} needs a value; see --help")
             opts[flag] = rest[i + 1]
             del rest[i:i + 2]
-    flags = {a for a in rest if a in ("--json", "--private")}
+    flags = {a for a in rest if a in ("--json", "--private", "--public")}
     rest = [a for a in rest if a not in flags]
     if cmd == "scan":
         scan(rest, "--json" in flags)
     elif cmd == "scaffold":
         if "--note" not in opts or "--creator" not in opts:
-            raise SystemExit("usage: scaffold --note <note.md> --creator @name [--contributor x] [--private] <file>...")
+            raise SystemExit("usage: scaffold --note <note.md> --creator @name [--contributor x] [--public] <file>...")
+        # Owner decision 2026-12-01: competitive research is PRIVATE studio intelligence by default (studio-intel).
+        # --public is the explicit opt-in for a general, public-safe technique, and goes to v2 through a reviewed PR.
+        public = "--public" in flags
+        if public and "--private" in flags:
+            raise SystemExit("refused: choose --public or --private, not both")
+        if public and opts.get("--class", "public-safe") != "public-safe":
+            raise SystemExit("refused: --public only takes --class public-safe")
         note = opts["--note"]
-        if "--private" in flags and not Path(note).is_absolute():
+        if not public and not Path(note).is_absolute():
             note = str(intel_root() / note)
         scaffold(note, opts["--creator"], rest, contributor=opts.get("--contributor"),
-                 source=opts.get("--source", "chat upload"), cls=opts.get("--class", "private" if "--private" in flags else "public-safe"),
-                 analysis=opts.get("--analysis", "full"), private="--private" in flags)
+                 source=opts.get("--source", "chat upload"), cls=opts.get("--class", "public-safe" if public else "private"),
+                 analysis=opts.get("--analysis", "full"), private=not public)
     elif cmd == "subjects":
         subjects(opts.get("--creator"))
     elif cmd == "pending":
@@ -806,6 +852,8 @@ def main(argv):
     elif cmd == "recent":
         recent(int(opts.get("--days", 7)))
     elif cmd == "intel":
+        if opts.get("--trigger"):  # who ran it, for the sync log (hourly task, hooks)
+            os.environ["STUDIO_INTEL_TRIGGER"] = opts["--trigger"]
         res = intel(rest[0] if rest else "status")
         if isinstance(res, str):  # pull / sync report a status: print it, and fail on anything but success
             print(f"studio-intel {rest[0]}: {res}")

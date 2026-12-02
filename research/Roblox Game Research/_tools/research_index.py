@@ -620,6 +620,10 @@ def shared_lines(sync=False):
             msg.append("Private studio-intel notes exist on this PC only (no remote yet): they are NOT shared with "
                        "the other developer.")
         elif sync:
+            failed = ub.last_intel_failure()  # an earlier hourly/session-end run that failed and wasn't fixed since
+            if failed:
+                msg.append(f"Private studio-intel: the last sync failed ({failed}); retrying now.")
+            os.environ["STUDIO_INTEL_TRIGGER"] = "session-start"
             # unshared private work (an interrupted session, a failed push, notes saved outside a session): run the
             # guarded sync (guard, commit research/ only, merge origin/main, push; stops on a conflict, never forces).
             # Otherwise fast-forward only: brings in the other developer's research, never merges or overwrites.
@@ -708,11 +712,8 @@ def hook_session_end():
     root = ub.intel_root()
     if not ub.own_repo(root) or ub.git_out(root, "remote", "get-url", "origin")[0] != 0:
         return
-    st = ub.intel("sync", out=lambda *_: None)
-    log = ROOT / ".studio-local" / "intel-sync.log"
-    log.parent.mkdir(parents=True, exist_ok=True)
-    with open(log, "a", encoding="utf-8", newline="\n") as f:
-        f.write(f"{datetime.datetime.now().isoformat(timespec='seconds')} session-end {st}\n")
+    os.environ["STUDIO_INTEL_TRIGGER"] = "session-end"
+    ub.intel("sync", out=lambda *_: None)  # logged by upload_batch.log_intel
 
 
 def hook_prompt():

@@ -167,8 +167,40 @@ def main():
         check("audit catches duplicate rows inside one note", any("twice in" in p for p in ub.audit(out=lambda *_: None)))
         dup.unlink()
         # intel pull/sync report failure through the exit code
+        os.environ["STUDIO_INTEL_LOG"] = str(tmp / "intel-sync.log")  # never the real log
         code = ub.main(["intel", "sync"])
         check("intel sync without a remote exits non-zero", code == 2)
+
+        # --- sync failure is logged, nothing is lost, and the next session start recovers it (real git) ------
+        bare, clone = tmp / "intel-remote.git", tmp / "intel-clone"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+        subprocess.run(["git", "clone", "-q", str(bare), str(clone)], check=True, capture_output=True)
+        g = lambda *a: subprocess.run(["git", "-C", str(clone), *a], capture_output=True, text=True)  # noqa: E731
+        g("config", "user.name", "t"); g("config", "user.email", "t@example.invalid")
+        (clone / "research").mkdir()
+        (clone / "research" / "seed.md").write_text("seed\n", encoding="utf-8")
+        g("add", "."); g("commit", "-qm", "seed"); g("push", "-q", "-u", "origin", "main")
+        os.environ["STUDIO_INTEL"] = str(clone)
+        note = clone / "research" / "finding.md"
+        note.write_text("a private finding\n", encoding="utf-8")
+        g("remote", "set-url", "origin", str(tmp / "missing-remote.git"))  # push will fail (offline/unreachable)
+        os.environ["STUDIO_INTEL_TRIGGER"] = "session-end"
+        st = ub.intel("sync", out=lambda *_: None)
+        log_text = Path(os.environ["STUDIO_INTEL_LOG"]).read_text(encoding="utf-8")
+        check("a failed sync is logged with its trigger", st not in ub.OK_STATES and "session-end sync" in log_text
+              and ub.last_intel_failure() is not None, f"{st} | {log_text[-200:]}")
+        committed = g("log", "--oneline", "-1", "--", "research/finding.md").stdout.strip()
+        check("the finding is committed locally, not lost", bool(committed) and note.exists())
+        g("remote", "set-url", "origin", str(bare))  # back online
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import research_index as ri_mod
+        lines = ri_mod.shared_lines(sync=True)
+        remote_has = subprocess.run(["git", "--git-dir", str(bare), "log", "--oneline", "-1", "--", "research/finding.md"],
+                                    capture_output=True, text=True).stdout.strip()
+        check("next session start reports the failure and pushes the finding", bool(remote_has)
+              and any("last sync failed" in m for m in lines), " / ".join(lines))
+        check("after recovery no failure is outstanding", ub.last_intel_failure() is None)
+        os.environ["STUDIO_INTEL"] = str(intel)
     finally:
         def writable(func, p, _exc):  # Windows: git object files are read-only
             os.chmod(p, stat.S_IWRITE)

@@ -30,25 +30,28 @@ powershell -ExecutionPolicy Bypass -File setup\onboard.ps1 -Install -ExpectedLog
 After the commands above, open Claude Code **in `~\GitHub\v2-vault`**, signed in with **your own** Claude account, and paste this once:
 
 ```text
-I'm a developer in this studio (my GitHub login: <your-github-login>). Set up this PC so you work exactly like the
-owner's Claude, then prove it. Follow CLAUDE.md, studio/ONBOARDING.md and studio/MEDIA_LEARNING.md; report only what
-actually ran, and never ask for or store passwords, tokens or cookies (I sign in myself in my browser).
+I'm a developer in this studio (my GitHub login: <your-github-login>). Set this PC up so you work exactly like the
+owner's Claude, then prove it. Follow CLAUDE.md, studio/ONBOARDING.md and studio/MEDIA_LEARNING.md. Report only what
+actually ran; mark anything simulated as simulated. Never ask for or store passwords, tokens or cookies: I sign in
+myself in my browser.
 1. /studio-start. Confirm `gh api user --jq .login` is my login and origin is Life-is-Roblox33/v2.
-2. Run /media-setup (onboard.ps1 -Install: git hooks, V2_REPO, LihFolk plugin from this clone, Pillow, FFmpeg,
-   STUDIO_DEVELOPER, local media intake, private studio-intel clone, Obsidian link). Accept the GitHub invitation to
-   Life-is-Roblox33/studio-intel first if onboarding says "no access yet" (the owner sends it).
-3. Install the hourly private-notes pull (fast-forward only) the same way as the owner's PC:
-   schtasks task "Studio Intel pull (fast-forward only)" running `upload_batch.py intel pull` with pythonw.
+2. If onboarding says studio-intel has "no access yet": stop and tell me to accept the GitHub invitation to
+   Life-is-Roblox33/studio-intel (the owner sends it), then continue.
+3. Run /media-setup. It runs onboard.ps1 -Install: git guard hooks, V2_REPO, the LihFolk plugin from this clone
+   (skills, commands, agents, hooks), Pillow, FFmpeg, STUDIO_DEVELOPER, the local media intake, the private
+   studio-intel clone, the Obsidian link and the hourly fast-forward-only pull. Show me the report; fix every
+   non-OK item it can.
 4. Obsidian: open ~\GitHub\v2-vault as the vault (not a OneDrive copy). Keep Obsidian Git manual only in this clone
-   (studio/OBSIDIAN_SYNC.md). Verify with the Obsidian CLI (Settings > General > Advanced > Command line interface)
-   that studio-intel notes appear in `files`, `search` and in app.metadataCache.resolvedLinks.
+   (studio/OBSIDIAN_SYNC.md). Enable Settings > General > Advanced > Command line interface, wait until
+   app.metadataCache.inProgressTaskCount is 0 (the first index takes ~10 min), then verify with the CLI that
+   studio-intel notes appear in `files` and `search` and as backlinks of public notes.
 5. Post .studio-local/onboarding-report.md on my onboarding issue (#4).
-6. Live test: I will drag one Roblox screenshot into this chat with no words. Run the media research workflow
-   (skill game-research section D) and answer in the 6-line format; then I drag it again: expect Duplicates: 1.
-7. Restart Claude Code once at the end so the plugin and STUDIO_DEVELOPER load; write the handoff.
+6. Tell me to restart Claude Code. After the restart, run the live tests in studio/MEDIA_LEARNING.md ("Live tests",
+   rows 1 to 4 here, row 5 on my phone, row 6 with the owner) and write
+   studio/handoffs/<date>-<my-login>-media-setup.md.
 ```
 
-From then on: attach Roblox screenshots or videos to any Claude Code session in this clone and they are researched, de-duplicated and filed without being asked; your private findings reach the owner's PC (and theirs reach yours) through `studio-intel` at every session start and end and hourly in between.
+From then on: attach Roblox screenshots or videos to any Claude Code session in this clone and they are researched, de-duplicated and filed as **private** studio intelligence without being asked. Findings reach the other developer through `studio-intel` (sync at every session start and end, plus an hourly pull); skills, instructions and public notes arrive through `main` (`/studio-start` merges it; the `post-merge` hook updates the plugin when its version rises).
 
 What it does, in order:
 

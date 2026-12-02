@@ -469,7 +469,7 @@ if ($py -and (Test-Path (Join-Path $RepoPath "research\Roblox Game Research\_too
     if ($task) { Add-Result "Private notes: hourly pull" "OK" "scheduled task '$taskName'" }
     elseif (-not (Test-Path (Join-Path $intel ".git"))) { Add-Result "Private notes: hourly pull" "WARN" "skipped: no studio-intel clone yet" "rerun after the clone" }
     elseif ((Test-Path $pyw) -and (Confirm-Step "Schedule an hourly fast-forward-only pull of the private studio-intel notes (your user, no admin)?")) {
-        $null = schtasks /Create /SC HOURLY /TN $taskName /TR "`"$pyw`" `"$ub`" intel pull" /F 2>&1
+        $null = schtasks /Create /SC HOURLY /TN $taskName /TR "`"$pyw`" `"$ub`" intel pull --trigger hourly" /F 2>&1
         if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) { Add-Result "Private notes: hourly pull" "FIXED" "scheduled task '$taskName'" }
         else { Add-Result "Private notes: hourly pull" "WARN" "could not create the scheduled task" "schtasks /Create /SC HOURLY /TN `"$taskName`" /TR `"pythonw upload_batch.py intel pull`"" }
     } else { Add-Result "Private notes: hourly pull" "WARN" "not scheduled" "rerun with -Install" }

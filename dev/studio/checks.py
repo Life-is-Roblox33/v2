@@ -399,8 +399,23 @@ def cmd_large(argv):
     return problems
 
 
+# --------------------------------------------------------------------------- private paths
+# The private studio-intel clone is linked into this (PUBLIC) repo as `studio-intel/` (a git-ignored junction or
+# symlink) so Obsidian shows one graph. `git add -f` would still stage it: as a gitlink (leaking a private commit id
+# and the link) or, through some tools, as files. Nothing under it may ever be committed, on any branch.
+PRIVATE_PREFIXES = ("studio-intel/", "studio-intel")
+
+
+def cmd_private_paths(argv):
+    files = changed_files("staged") if "--staged" in argv else (
+        changed_files("range", argv[argv.index("--range") + 1]) if "--range" in argv else tracked_files())
+    return [f"{f}: private studio-intel content can never enter the public repo (git rm --cached it; "
+            "studio/MEDIA_LEARNING.md)" for f in files
+            if f == "studio-intel" or f.startswith(PRIVATE_PREFIXES[0])]
+
+
 # --------------------------------------------------------------------------- plugin version
-PLUGIN_PATHS = ["skills/**", "agents/**", "commands/**", "hooks/**", ".claude-plugin/marketplace.json"]
+PLUGIN_PATHS =["skills/**", "agents/**", "commands/**", "hooks/**", ".claude-plugin/marketplace.json"]
 
 
 def plugin_version_at(ref):
@@ -438,8 +453,9 @@ def cmd_knowledge_only(argv):
 
 # --------------------------------------------------------------------------- main
 COMMANDS = {"docs": cmd_docs, "skills": cmd_skills, "ownership": cmd_ownership, "area": cmd_area, "pins": cmd_pins,
-            "personal-paths": cmd_personal_paths, "secrets": cmd_secrets, "large": cmd_large, "plugin-version": cmd_plugin_version, "knowledge-only": cmd_knowledge_only}
-ALL = ["docs", "skills", "ownership", "pins", "personal-paths", "large"]
+            "personal-paths": cmd_personal_paths, "secrets": cmd_secrets, "large": cmd_large, "plugin-version": cmd_plugin_version, "knowledge-only": cmd_knowledge_only,
+            "private-paths": cmd_private_paths}
+ALL = ["docs", "skills", "ownership", "pins", "personal-paths", "large", "private-paths"]
 
 
 def main(argv):
