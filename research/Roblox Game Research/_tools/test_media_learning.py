@@ -31,6 +31,23 @@ def check(name, ok, detail=""):
     print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"\n      {detail}" if detail and not ok else ""))
 
 
+def remove_tree(path):
+    """Windows: git object files are read-only, so clear the flag before deleting (ignore_errors left the
+    test's git clones behind on Windows)."""
+    import stat
+
+    def on_error(func, p, _exc):
+        os.chmod(p, stat.S_IWRITE)
+        func(p)
+
+    if not Path(path).exists():
+        return
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=on_error)
+    else:
+        shutil.rmtree(path, onerror=on_error)
+
+
 def skip(name, why):
     results.append("SKIP")
     print(f"SKIP  {name} ({why})")
@@ -349,7 +366,7 @@ def main():
               not any(str(up) in p.read_text(encoding="utf-8") or "a.png" in p.read_text(encoding="utf-8")
                       for p in list(notes.glob("*.md")) + list(games.glob("*.md"))))
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        remove_tree(tmp)
         check("temp folder removed", not tmp.exists())
     fails, skips = results.count("FAIL"), results.count("SKIP")
     print(f"\n{len(results) - fails - skips}/{len(results)} passed, {skips} skipped, {fails} failed")
