@@ -347,7 +347,7 @@ def scaffold(note, creator, args, out=print, contributor=None, source="chat uplo
         lines[end:end] = rows
         add_provenance(lines, f"| {mi.now()[:10]} | {developer(contributor)} | {source} | {added} | {cls} | {analysis} |")
         note.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    where = " (private: this PC only until studio-intel exists)" if private else ""
+    where = " (private studio-intel: shared by `intel sync`, and at session start/end)" if private else ""
     out(f"{added} row(s) added to {note.name}{where}; fill Subject and Outcome, add same-subject:<sha> where you saw one")
     return added
 

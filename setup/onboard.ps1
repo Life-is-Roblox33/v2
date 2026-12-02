@@ -453,7 +453,7 @@ if ($py -and (Test-Path (Join-Path $RepoPath "research\Roblox Game Research\_too
         $remote = $null
         if (Test-Path (Join-Path $intel ".git")) { $remote = (& $git -C $intel remote get-url origin 2>$null) }
         if ($remote) { Add-Result "studio-intel clone" "FIXED" "cloned to $intel" }
-        else { Add-Result "studio-intel clone" "WARN" "no access yet: created a local-only folder" "Ask the owner to add you to Life-is-Roblox33/studio-intel (Write), accept the invitation, then delete $intel and rerun" }
+        else { Add-Result "studio-intel clone" "WARN" "no access yet: created a local-only folder" "Ask the owner to add you to Life-is-Roblox33/studio-intel (Write), accept the invitation, then rerun (intel init attaches the existing folder; local notes are kept)" }
     } else { Add-Result "studio-intel clone" "MISSING" "private research is not available on this PC" "Rerun with -Install (needs access to Life-is-Roblox33/studio-intel)" }
     $link = Join-Path $RepoPath "studio-intel"
     if (Test-Path $link) { Add-Result "Obsidian: studio-intel link" "OK" "private notes appear in the v2 vault graph (git-ignored)" }
@@ -461,6 +461,18 @@ if ($py -and (Test-Path (Join-Path $RepoPath "research\Roblox Game Research\_too
         $null = & $py @pyArgs $ub intel link 2>&1
         if (Test-Path $link) { Add-Result "Obsidian: studio-intel link" "FIXED" "junction $link -> $intel (git-ignored)" } else { Add-Result "Obsidian: studio-intel link" "FAIL" "could not create the junction" "python `"$ub`" intel link" }
     } else { Add-Result "Obsidian: studio-intel link" "WARN" "not linked" "python `"$ub`" intel link   (after the clone)" }
+    # Hourly fast-forward of the private notes, so Obsidian shows the other developer's research between Claude
+    # sessions (session start and end already sync). Pull only: it never commits, merges or overwrites local edits.
+    $taskName = "Studio Intel pull (fast-forward only)"
+    $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+    $pyw = Join-Path (Split-Path (& $py @pyArgs -c "import sys;print(sys.executable)")) "pythonw.exe"
+    if ($task) { Add-Result "Private notes: hourly pull" "OK" "scheduled task '$taskName'" }
+    elseif (-not (Test-Path (Join-Path $intel ".git"))) { Add-Result "Private notes: hourly pull" "WARN" "skipped: no studio-intel clone yet" "rerun after the clone" }
+    elseif ((Test-Path $pyw) -and (Confirm-Step "Schedule an hourly fast-forward-only pull of the private studio-intel notes (your user, no admin)?")) {
+        $null = schtasks /Create /SC HOURLY /TN $taskName /TR "`"$pyw`" `"$ub`" intel pull" /F 2>&1
+        if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) { Add-Result "Private notes: hourly pull" "FIXED" "scheduled task '$taskName'" }
+        else { Add-Result "Private notes: hourly pull" "WARN" "could not create the scheduled task" "schtasks /Create /SC HOURLY /TN `"$taskName`" /TR `"pythonw upload_batch.py intel pull`"" }
+    } else { Add-Result "Private notes: hourly pull" "WARN" "not scheduled" "rerun with -Install" }
 }
 
 # ------------------------------------------------------------------------------------------------ repo self-tests

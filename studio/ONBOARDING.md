@@ -18,12 +18,37 @@ In PowerShell (not as administrator):
 
 ```powershell
 winget install --id Git.Git -e --source winget
-git clone https://github.com/Life-is-Roblox33/v2.git "$HOME\Documents\GitHub\v2"
-cd "$HOME\Documents\GitHub\v2"
+git clone https://github.com/Life-is-Roblox33/v2.git "$HOME\GitHub\v2-vault"
+cd "$HOME\GitHub\v2-vault"
 powershell -ExecutionPolicy Bypass -File setup\onboard.ps1 -Install -ExpectedLogin <your-github-login>
 ```
 
-(`-ExecutionPolicy Bypass` applies only to that one run and changes no system setting. Reopen PowerShell after Git installs so `git` is on PATH.)
+(`-ExecutionPolicy Bypass` applies only to that one run and changes no system setting. Reopen PowerShell after Git installs so `git` is on PATH. Use exactly `~\GitHub\v2-vault`: the media tools, the plugin hook and the private `~\GitHub\studio-intel` clone expect it, and `Documents` is often inside OneDrive, which can corrupt a git clone.)
+
+## One prompt for your Claude Code (new developer)
+
+After the commands above, open Claude Code **in `~\GitHub\v2-vault`**, signed in with **your own** Claude account, and paste this once:
+
+```text
+I'm a developer in this studio (my GitHub login: <your-github-login>). Set up this PC so you work exactly like the
+owner's Claude, then prove it. Follow CLAUDE.md, studio/ONBOARDING.md and studio/MEDIA_LEARNING.md; report only what
+actually ran, and never ask for or store passwords, tokens or cookies (I sign in myself in my browser).
+1. /studio-start. Confirm `gh api user --jq .login` is my login and origin is Life-is-Roblox33/v2.
+2. Run /media-setup (onboard.ps1 -Install: git hooks, V2_REPO, LihFolk plugin from this clone, Pillow, FFmpeg,
+   STUDIO_DEVELOPER, local media intake, private studio-intel clone, Obsidian link). Accept the GitHub invitation to
+   Life-is-Roblox33/studio-intel first if onboarding says "no access yet" (the owner sends it).
+3. Install the hourly private-notes pull (fast-forward only) the same way as the owner's PC:
+   schtasks task "Studio Intel pull (fast-forward only)" running `upload_batch.py intel pull` with pythonw.
+4. Obsidian: open ~\GitHub\v2-vault as the vault (not a OneDrive copy). Keep Obsidian Git manual only in this clone
+   (studio/OBSIDIAN_SYNC.md). Verify with the Obsidian CLI (Settings > General > Advanced > Command line interface)
+   that studio-intel notes appear in `files`, `search` and in app.metadataCache.resolvedLinks.
+5. Post .studio-local/onboarding-report.md on my onboarding issue (#4).
+6. Live test: I will drag one Roblox screenshot into this chat with no words. Run the media research workflow
+   (skill game-research section D) and answer in the 6-line format; then I drag it again: expect Duplicates: 1.
+7. Restart Claude Code once at the end so the plugin and STUDIO_DEVELOPER load; write the handoff.
+```
+
+From then on: attach Roblox screenshots or videos to any Claude Code session in this clone and they are researched, de-duplicated and filed without being asked; your private findings reach the owner's PC (and theirs reach yours) through `studio-intel` at every session start and end and hourly in between.
 
 What it does, in order:
 

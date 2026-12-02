@@ -619,10 +619,17 @@ def shared_lines(sync=False):
         if code != 0:
             msg.append("Private studio-intel notes exist on this PC only (no remote yet): they are NOT shared with "
                        "the other developer.")
-        elif sync:  # fast-forward only: brings in the other developer's private research, never merges or overwrites
-            st = ub.intel("pull", out=quiet)
-            if st != "up to date":
-                msg.append(f"Private studio-intel: {st}.")
+        elif sync:
+            # unshared private work (an interrupted session, a failed push, notes saved outside a session): run the
+            # guarded sync (guard, commit research/ only, merge origin/main, push; stops on a conflict, never forces).
+            # Otherwise fast-forward only: brings in the other developer's research, never merges or overwrites.
+            _, dirty = ub.git_out(ub.intel_root(), "status", "--porcelain", "--", "research")
+            _, ahead = ub.git_out(ub.intel_root(), "rev-list", "--count", "@{u}..HEAD")
+            st = ub.intel("sync" if dirty or (ahead.strip().isdigit() and int(ahead) > 0) else "pull", out=quiet)
+            if st not in ("up to date", "synchronized"):
+                msg.append(f"Private studio-intel: {st} (resolve, then `upload_batch.py intel sync`).")
+            elif st == "synchronized":
+                msg.append("Private studio-intel: unshared notes from an earlier session were synchronized.")
     return msg
 
 
@@ -687,6 +694,27 @@ def media_context(event):
         return f"Media research hook error: {e}" if "@" in str(event.get("prompt", "")) else ""
 
 
+def hook_session_end():
+    """SessionEnd: share this developer's private research without being asked. Same guarded `intel sync` as the
+    skill (guard, commit research/ only, merge origin/main, push; stops on a conflict, never forces). Silent: a
+    failure (offline, conflict) is retried by the next session start, which syncs unshared work first. Writes a
+    one-line status to .studio-local/intel-sync.log (git-ignored) so the next session can report it."""
+    if hook_mode() != "on":
+        return
+    try:
+        import upload_batch as ub
+    except Exception:
+        return
+    root = ub.intel_root()
+    if not ub.own_repo(root) or ub.git_out(root, "remote", "get-url", "origin")[0] != 0:
+        return
+    st = ub.intel("sync", out=lambda *_: None)
+    log = ROOT / ".studio-local" / "intel-sync.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "a", encoding="utf-8", newline="\n") as f:
+        f.write(f"{datetime.datetime.now().isoformat(timespec='seconds')} session-end {st}\n")
+
+
 def hook_prompt():
     if hook_mode() == "off":
         return
@@ -723,8 +751,13 @@ def main(argv):
     if "--hook" in argv:
         kind = argv[argv.index("--hook") + 1] if len(argv) > argv.index("--hook") + 1 else ""
         try:
+            if kind == "session-end":
+                hook_session_end()
+                return 0
             hook_session() if kind == "session" else hook_prompt()
         except Exception as e:  # a hook must never break the session
+            if kind == "session-end":
+                return 0
             print(context_json("SessionStart" if kind == "session" else "UserPromptSubmit", f"Roblox Game Research hook error: {e}"))
         return 0
     if "--search" in argv or "--consult" in argv:
