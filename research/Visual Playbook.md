@@ -1,7 +1,7 @@
 ---
 title: Visual Playbook
 tags: [research, visual, playbook, game-research]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Visual Playbook
@@ -19,6 +19,13 @@ Maintained by the `game-research` skill (section D) from every uploaded batch. B
 | Element-swap kit: one hilt or base template plus swappable layers (blade material, wrap, gem colour) | Build a set as data (one generator, a table of elements), not as bespoke models | Observed | [[creator-jodietess]] (10 swords) |
 | One shared theme vocabulary across item types (ice, lava, void, nature, angel, toxic, candy, electric, shark, skull…) | Lets players read sets across weapons, pets and cosmetics; enables set bonuses | Unverified (inference) | [[creator-jodietess]] (swords, hammers, shells, pets) |
 | Collectible characters: one body and rig, identity from a topper, colour and one prop | Cheap variety for pet or collection games; silhouettes still differ through the topper | Observed | [[creator-jodietess]] (cube characters); [[Pet Hatching and Following End to End]] |
+
+## Abilities and VFX
+| Technique | How to apply | Status | Evidence |
+|---|---|---|---|
+| Ground-eruption ability built in layers: cracked slab ring (crater) → tall cone with small base spikes → radial shard cards plus dark specks → spike lingers as residue | Spawn at the cursor's ground hit for a ranged placed AoE; keep it one colour family with a dark accent so it reads on bright floors; follow the vault impact ladder | Observed | [[screenshots-2026-12-02]]; vault [[VFX Design Playbook]] |
+| Ability icon repeats the effect's silhouette and colour (spiky white icon → white spike) | Design icon and effect together; the icon teaches what the move looks like | Observed | [[screenshots-2026-12-02]] |
+| Enemy ground attacks get a telegraph; player-cast ones can be instant | A ground circle that fills, the same language every time | Vault guidance | [[AoE Telegraphs - Readable Ground Warnings]] |
 
 ## Art style and asset production
 | Technique | How to apply | Status | Evidence |

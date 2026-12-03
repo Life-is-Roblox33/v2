@@ -1488,6 +1488,34 @@
    "notes": [
     "screenshots-2026-12-01"
    ]
+  },
+  {
+   "sha256": "32a8ad7a65e9f40ced15f7be630db236d0af4d02aac6e1663a2c0aedb36593c7",
+   "dhash": "600c4e1c92736c2d",
+   "notes": [
+    "screenshots-2026-12-02"
+   ]
+  },
+  {
+   "sha256": "57110f5f2b5f36d3cf00cb0f266dac4f3fa818800174657cd5a12c204561ac01",
+   "dhash": "600c4e0c92716c09",
+   "notes": [
+    "screenshots-2026-12-02"
+   ]
+  },
+  {
+   "sha256": "84cb646ac2b296a5f7d9ca223140eff757c9c84a5fb705cfd813530c2f29d2a0",
+   "dhash": "600c6e4c91726d2d",
+   "notes": [
+    "screenshots-2026-12-02"
+   ]
+  },
+  {
+   "sha256": "dedbea675e83f99d57390b4499d796afdfb96b55ca98637a8d923b9a9acb30f2",
+   "dhash": "600c4e8c71916464",
+   "notes": [
+    "screenshots-2026-12-02"
+   ]
   }
  ]
 }
