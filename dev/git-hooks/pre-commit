@@ -22,6 +22,12 @@ if echo "$branch" | grep -Eq "$PROTECTED_RE"; then
 		exit 1
 	fi
 fi
+if ! out=$("$PY" "$ROOT/dev/studio/checks.py" private-paths --staged 2>&1); then
+	say "private studio-intel content is staged (this repo is PUBLIC):"
+	printf '%s\n' "$out" | grep -v '^\[' | sed 's/^private-paths: /  /' | head -20 >&2
+	say "unstage it:  git rm -r --cached studio-intel"
+	exit 1
+fi
 if ! out=$("$PY" "$ROOT/dev/studio/checks.py" large --staged 2>&1); then
 	say "file type or size that doesn't belong in git:"
 	printf '%s\n' "$out" | grep -v '^\[' | sed 's/^large: /  /' | head -20 >&2

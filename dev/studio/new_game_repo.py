@@ -29,7 +29,8 @@ TOOLING = ["dev/lint", "dev/rbxtest", "dev/review", "dev/studio", "dev/git-hooks
            ".claude/commands/studio-end.md", ".github/ISSUE_TEMPLATE", ".github/PULL_REQUEST_TEMPLATE.md",
            "studio/README.md", "studio/WORKFLOW.md", "studio/ONBOARDING.md", "studio/OWNERSHIP.md", "studio/ASSET_POLICY.md",
            "studio/STUDIO_COLLAB.md", "studio/OBSIDIAN_SYNC.md", "studio/SECURITY.md", "studio/INTEGRATION_TEST.md",
-           "studio/PRIVATE_REPO_ARCHITECTURE.md", "studio/external-skills.json", "studio/handoffs/README.md",
+           "studio/PRIVATE_REPO_ARCHITECTURE.md", "studio/MEDIA_LEARNING.md", "studio/claude-ai-project-instructions.md",
+           "studio/external-skills.json", "studio/handoffs/README.md",
            "studio/handoffs/_template.md"]
 SKIP_NAMES = {"__pycache__", ".cache", "baseline.json"}
 

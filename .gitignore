@@ -49,3 +49,6 @@ research/Roblox Game Research/Media/_large/
 .env.*
 !.env.example
 *.pem
+
+# private studio-intel notes linked into the vault for Obsidian (upload_batch.py intel link): never committed here
+/studio-intel

@@ -212,3 +212,11 @@ Entry template:
 - Evidence: after the fix, a Windows rebuild leaves `git status` clean; `test_research_index.py` 38/38 includes an order test and an LF test (2026-12-01, task #17).
 - Label: Verified
 - Promoted to: not yet
+
+### 2026-12-02: Prompt hooks see attachment paths as text, never the image itself
+- Context: making attached screenshots and videos trigger research automatically.
+- What happened: Claude Code's `UserPromptSubmit` hook input has `prompt` (text), `session_id`, `cwd` and `transcript_path`, but no image data. Cloud and app sessions save each upload as a file and put `@"<path>"` before the prompt. The CLI shows a pasted image as `[Image #N]`, with no path. Lost uploads show up as `[N attachments did not arrive]`.
+- Fix / rule: detect media from those text markers and hash the files they name. For pasted images there's no file to hash, so the duplicate check is reported as pending, never as done. Ask developers to drag files in rather than paste them.
+- Evidence: input fields and markers read from the Claude Code 2.1.334 binary (`hook_event_name:"UserPromptSubmit",prompt:`, `[Image #${n}]`, the `@"…"` upload prefix and the attachment-failure regex). `test_media_learning.py` scenarios 1 and 8 pass. Not yet confirmed with a live Windows paste.
+- Label: Partially verified
+- Promoted to: not yet

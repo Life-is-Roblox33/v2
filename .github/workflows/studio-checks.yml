@@ -39,6 +39,12 @@ jobs:
         run: python "research/Roblox Game Research/_tools/test_media_intake.py"
       - name: Chat screenshot batches self-test (exact, similar, idempotent rows, privacy guard; SKIP without Pillow)
         run: python "research/Roblox Game Research/_tools/test_upload_batch.py"
+      - name: ffmpeg for the video scenarios (test-only; video checks SKIP without it)
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Media learning end-to-end scenarios (two developers simulated; real files, ffmpeg and git merges)
+        run: python "research/Roblox Game Research/_tools/test_media_learning.py"
+      - name: One researched row per media fingerprint across notes (concurrent contributions)
+        run: python "research/Roblox Game Research/_tools/upload_batch.py" audit
       - name: Secret scan (whole tree)
         run: python dev/studio/checks.py secrets --all
       - name: Secret scan and file sizes (this pull request's changes)

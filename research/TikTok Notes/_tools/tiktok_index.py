@@ -56,9 +56,10 @@ def check_capture(arg):
     if not f.is_file():
         sha = arg.lower().removeprefix("sha256:")
         e = ub.prior().get(sha)
-        return {"match": "exact", **e} if e else None
+        return {"match": "incomplete" if e.get("incomplete") else "exact",
+                **{k: v for k, v in e.items() if k != "path"}} if e else None
     r = ub.classify([f])[0]
-    if r["class"] in ("exact", "similar"):
+    if r["class"] in ("exact", "similar", "incomplete", "overlap"):
         return {"match": r["class"], "where": r["match"], "sha256": r["sha256"]}
     return None
 

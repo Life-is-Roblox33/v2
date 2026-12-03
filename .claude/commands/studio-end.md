@@ -8,6 +8,7 @@ Run the studio END checklist (studio/README.md → Session lifecycle). Report on
 2. Verified lessons: follow the `session-learning` skill (learning/). Skip if nothing was learned.
 3. Decisions made this session: append to `studio/DECISIONS.md` (and the research Reference Log for design choices). Update `studio/PROJECT_STATE.md` only if something it states changed.
 4. Handoff: `python dev/studio/studio.py handoff`, then fill in Done / Verified / Not done / Watch out (under ~40 lines).
+4b. Research from attached media (v2 clone only): `python "research/Roblox Game Research/_tools/upload_batch.py" audit` and `incomplete` must be clean; then `upload_batch.py intel sync` (private notes: guard, commit, merge, push to `Life-is-Roblox33/studio-intel`). Say whether they were synchronized.
 5. Commit on the task branch with explicit paths (`git add <paths>`, never blind `-A`), message says what changed. Never commit on main (the hook refuses source there anyway).
 6. Push the task branch: `git push -u origin <branch>` (routine; allowed once the checks pass). Never force-push.
 7. Open or update the PR with `.github/PULL_REQUEST_TEMPLATE.md`, `Closes #<issue>`. Major architecture, security, destructive, permission, paid or publishing changes: add the `needs-owner-approval` label and say so. Then `python dev/studio/studio.py status <issue> review --note "PR #<n>"`.

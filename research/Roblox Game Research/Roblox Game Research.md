@@ -21,6 +21,9 @@ First-hand research on successful Roblox games: your recordings, screenshots and
 
 ## Screenshots uploaded in a Claude chat (phone, no PC needed)
 
+Now automatic for screenshots **and videos** from both developers, with provenance, private staging and resume after interruptions: [MEDIA_LEARNING](../../studio/MEDIA_LEARNING.md). Commands: `upload_batch.py scan | frames | scaffold [--private] | incomplete | audit | recent | intel`.
+
+
 The quickest way to add research: attach screenshots to a Claude Code chat in the Claude app (a cloud session on this repo). Nothing else is needed: Claude treats attached Roblox images as research automatically (`CLAUDE.md`); `/research-screenshots` does the same by hand. Claude fingerprints them with `_tools/upload_batch.py`, skips anything already researched (exact SHA-256 or a near dHash match against every fingerprint cited in the notes), looks at the rest, writes the findings into the notes, and opens a PR. **The images are never committed**: the repo is public. Only fingerprints and findings go in. The originals stay in the chat or on the phone; the next local session saves them into the private local intake (`~/Roblox Media Intake/`) and runs `upload_batch.py pending` to see what is still missing. Rules: skill `game-research`, section D.
 
 Use the `_inbox/` below only for media that may be public (your own gameplay recordings). Third-party posts and anything personal go through the chat or the local intake.

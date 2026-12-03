@@ -63,7 +63,15 @@ def today():
 
 
 def rel(p):
-    return Path(p).resolve().relative_to(ROOT).as_posix()
+    p = Path(p).resolve()
+    try:
+        return p.relative_to(ROOT.resolve()).as_posix()
+    except ValueError:  # private studio-intel notes live outside the repo
+        intel = Path(os.environ.get("STUDIO_INTEL") or (Path.home() / "GitHub" / "studio-intel")).expanduser().resolve()
+        try:
+            return "studio-intel/" + p.relative_to(intel).as_posix()
+        except ValueError:
+            return p.as_posix()
 
 
 def norm(s):
@@ -439,6 +447,10 @@ def search_corpus():
     for sec in LIHFOLK_SECTIONS:
         for f in sorted((ROOT / "LihFolk Vault V2" / sec).glob("*.md"), key=posix_key):
             docs.append(("lihfolk", f))
+    intel = Path(os.environ.get("STUDIO_INTEL") or (Path.home() / "GitHub" / "studio-intel")).expanduser() / "research"
+    if intel.is_dir() and ROOT.resolve() not in intel.resolve().parents:  # private notes: this PC only
+        for f in sorted(intel.rglob("*.md"), key=posix_key):
+            docs.append(("private", f))
     return docs
 
 
@@ -446,7 +458,7 @@ def search(query, limit=8):
     terms = [t for t in WORD.findall(query.lower()) if t not in STOP and len(t) > 1]
     if not terms:
         return []
-    boost = {"game": 1.6, "research": 1.0, "lihfolk": 1.2}
+    boost = {"game": 1.6, "research": 1.0, "lihfolk": 1.2, "private": 1.3}
     results = []
     for kind, f in search_corpus():
         text = f.read_text(encoding="utf-8", errors="ignore")
@@ -583,6 +595,48 @@ def intake_line():
             "(`media_intake.py status`; analyze only when the owner asks).")
 
 
+def shared_lines(sync=False):
+    """Session-start lines from upload_batch (lazy import: it imports this module): research the developers added
+    lately, rows an interrupted analysis left unfilled, and whether private findings are shared yet."""
+    try:
+        import upload_batch as ub
+    except Exception:
+        return []
+    msg, quiet = [], (lambda *_: None)
+    rows = ub.recent(7, out=quiet)
+    if rows:
+        by = {}
+        for r in rows:
+            by.setdefault(r["contributor"], []).append(f"[[{r['note']}]]" + (" (private)" if r["private"] else ""))
+        msg.append("Research added in the last 7 days (read it before related work; don't redo it): "
+                   + "; ".join(f"{c}: {', '.join(sorted(set(n))[:4])}" for c, n in by.items()) + ".")
+    todo = ub.incomplete(out=quiet)
+    if todo:
+        msg.append(f"{len(todo)} research row(s) were left unfilled by an interrupted analysis "
+                   "(`upload_batch.py incomplete`): resume them.")
+    if ub.intel_root().exists():
+        code, _ = ub.git_out(ub.intel_root(), "remote", "get-url", "origin")
+        if code != 0:
+            msg.append("Private studio-intel notes exist on this PC only (no remote yet): they are NOT shared with "
+                       "the other developer.")
+        elif sync:
+            failed = ub.last_intel_failure()  # an earlier hourly/session-end run that failed and wasn't fixed since
+            if failed:
+                msg.append(f"Private studio-intel: the last sync failed ({failed}); retrying now.")
+            os.environ["STUDIO_INTEL_TRIGGER"] = "session-start"
+            # unshared private work (an interrupted session, a failed push, notes saved outside a session): run the
+            # guarded sync (guard, commit research/ only, merge origin/main, push; stops on a conflict, never forces).
+            # Otherwise fast-forward only: brings in the other developer's research, never merges or overwrites.
+            _, dirty = ub.git_out(ub.intel_root(), "status", "--porcelain", "--", "research")
+            _, ahead = ub.git_out(ub.intel_root(), "rev-list", "--count", "@{u}..HEAD")
+            st = ub.intel("sync" if dirty or (ahead.strip().isdigit() and int(ahead) > 0) else "pull", out=quiet)
+            if st not in ("up to date", "synchronized"):
+                msg.append(f"Private studio-intel: {st} (resolve, then `upload_batch.py intel sync`).")
+            elif st == "synchronized":
+                msg.append("Private studio-intel: unshared notes from an earlier session were synchronized.")
+    return msg
+
+
 def hook_session_readonly():
     pending = [rel(p) for p in INBOX.rglob("*") if p.is_file() and p.name.lower() != "readme.md"
                and "_duplicates" not in p.parts] if INBOX.exists() else []
@@ -600,6 +654,7 @@ def hook_session_readonly():
         msg.append(f"{len(need)} reference file(s) need analysis (see Research Index.md).")
     if intake_line():
         msg.append(intake_line())
+    msg += shared_lines()
     if msg:
         print(context_json("SessionStart", "Roblox Game Research: " + " ".join(msg)))
 
@@ -629,8 +684,36 @@ def hook_session():
         msg.append(f"{len(data['unsorted'])} file(s) in Media/_Unsorted need a game.")
     if intake_line():
         msg.append(intake_line())
+    msg += shared_lines(sync=True)
     if msg:
         print(context_json("SessionStart", "Roblox Game Research: " + " ".join(msg)))
+
+
+def media_context(event):
+    """Attached screenshots/videos -> the automatic research workflow (upload_batch.attachment_context)."""
+    try:
+        import upload_batch as ub
+        return ub.attachment_context(event)
+    except Exception as e:  # never break the prompt
+        return f"Media research hook error: {e}" if "@" in str(event.get("prompt", "")) else ""
+
+
+def hook_session_end():
+    """SessionEnd: share this developer's private research without being asked. Same guarded `intel sync` as the
+    skill (guard, commit research/ only, merge origin/main, push; stops on a conflict, never forces). Silent: a
+    failure (offline, conflict) is retried by the next session start, which syncs unshared work first. Writes a
+    one-line status to .studio-local/intel-sync.log (git-ignored) so the next session can report it."""
+    if hook_mode() != "on":
+        return
+    try:
+        import upload_batch as ub
+    except Exception:
+        return
+    root = ub.intel_root()
+    if not ub.own_repo(root) or ub.git_out(root, "remote", "get-url", "origin")[0] != 0:
+        return
+    os.environ["STUDIO_INTEL_TRIGGER"] = "session-end"
+    ub.intel("sync", out=lambda *_: None)  # logged by upload_batch.log_intel
 
 
 def hook_prompt():
@@ -641,6 +724,10 @@ def hook_prompt():
     except Exception:
         return
     prompt = str(event.get("prompt", ""))
+    media = media_context(event)
+    if media and not (DECISION.search(prompt) and GAME_CONTEXT.search(prompt)):
+        print(context_json("UserPromptSubmit", media))
+        return
     if len(prompt) < 12 or not DECISION.search(prompt) or not GAME_CONTEXT.search(prompt):
         return
     hits = search(prompt, limit=5)
@@ -655,6 +742,8 @@ def hook_prompt():
             lines.append(f"- {h['path']}{where}")
     else:
         lines.append("No matching reference found in the research section; say so and consider capturing references first.")
+    if media:
+        lines.insert(0, media + "\n")
     print(context_json("UserPromptSubmit", "\n".join(lines)))
 
 
@@ -663,8 +752,13 @@ def main(argv):
     if "--hook" in argv:
         kind = argv[argv.index("--hook") + 1] if len(argv) > argv.index("--hook") + 1 else ""
         try:
+            if kind == "session-end":
+                hook_session_end()
+                return 0
             hook_session() if kind == "session" else hook_prompt()
         except Exception as e:  # a hook must never break the session
+            if kind == "session-end":
+                return 0
             print(context_json("SessionStart" if kind == "session" else "UserPromptSubmit", f"Roblox Game Research hook error: {e}"))
         return 0
     if "--search" in argv or "--consult" in argv:
