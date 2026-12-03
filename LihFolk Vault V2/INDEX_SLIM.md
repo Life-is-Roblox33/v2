@@ -22,7 +22,7 @@ One line per note: `title | path | tags | ~whole-note tokens`. Grep it for an AP
 
 ## 02 Luau Scripting
 
-- Buffers and Binary Data | 02 Luau Scripting/Buffers and Binary Data.md | luau, buffer, binary, serialization, networking, compression | ~5.0k tok
+- Buffers and Binary Data | 02 Luau Scripting/Buffers and Binary Data.md | luau, buffer, binary, serialization, networking, compression | ~5.1k tok
 - CollectionService Patterns | 02 Luau Scripting/CollectionService Patterns.md | luau, collectionservice, tags, architecture, patterns | ~5.1k tok
 - Error Handling - pcall xpcall and Promise Patterns | 02 Luau Scripting/Error Handling - pcall xpcall and Promise Patterns.md | luau, errors, pcall, xpcall, promises, async, reliability | ~5.6k tok
 - Error Handling and Retries | 02 Luau Scripting/Error Handling and Retries.md | luau, errors, pcall, retries, reliability, logging | ~4.0k tok
@@ -38,7 +38,7 @@ One line per note: `title | path | tags | ~whole-note tokens`. Grep it for an AP
 - Module Scripts and Requiring | 02 Luau Scripting/Module Scripts and Requiring.md | luau, modulescript, require, architecture, caching | ~3.6k tok
 - Parallel Luau and Actors | 02 Luau Scripting/Parallel Luau and Actors.md | luau, parallel, actors, multithreading, sharedtable, performance | ~3.9k tok
 - Script Types and Run Context | 02 Luau Scripting/Script Types and Run Context.md | luau, scripts, runcontext, localscript, client-server, containers | ~3.9k tok
-- Strings Patterns and Formatting | 02 Luau Scripting/Strings Patterns and Formatting.md | luau, strings, patterns, formatting, utf8, text | ~5.1k tok
+- Strings Patterns and Formatting | 02 Luau Scripting/Strings Patterns and Formatting.md | luau, strings, patterns, formatting, utf8, text | ~5.2k tok
 - Tables Metatables and OOP | 02 Luau Scripting/Tables Metatables and OOP.md | luau, tables, metatables, oop, data-structures | ~4.7k tok
 - Task Library Coroutines and Yielding | 02 Luau Scripting/Task Library Coroutines and Yielding.md | luau, task, coroutines, scheduler, yielding, threads | ~3.8k tok
 - Text Filtering - TextService for Names, Signs and Messages | 02 Luau Scripting/Text Filtering - TextService for Names, Signs and Messages.md | text-filtering, moderation, safety, textservice, signs, pet-names | ~3.4k tok
@@ -613,7 +613,7 @@ One line per note: `title | path | tags | ~whole-note tokens`. Grep it for an AP
 - Debugging Race Conditions and Yield Order | 23 Debugging Deep Dives/Debugging Race Conditions and Yield Order.md | debugging, race-conditions, task-library, yielding, characters, players | ~4.6k tok
 - Debugging Start Here | 23 Debugging Deep Dives/Debugging Start Here.md | debugging, hub, start-here | ~1.2k tok
 - Debugging UI Layout and Input | 23 Debugging Deep Dives/Debugging UI Layout and Input.md | debugging, ui, layout, input, gamepad, zindex, automaticsize | ~4.9k tok
-- Reading Luau Errors and Stack Traces | 23 Debugging Deep Dives/Reading Luau Errors and Stack Traces.md | debugging, luau, errors, stack-trace, traceback, debug-info | ~4.8k tok
+- Reading Luau Errors and Stack Traces | 23 Debugging Deep Dives/Reading Luau Errors and Stack Traces.md | debugging, luau, errors, stack-trace, traceback, debug-info | ~5.0k tok
 - The Debugging Method - Reproduce Isolate Bisect | 23 Debugging Deep Dives/The Debugging Method - Reproduce Isolate Bisect.md | debugging, method, bisect, repro, minimal-repro, process | ~4.6k tok
 
 ## 24 Worked Builds
@@ -820,7 +820,7 @@ One line per note: `title | path | tags | ~whole-note tokens`. Grep it for an AP
 
 ## 40 Game Math
 
-- Big Numbers Precision and Formatting | 40 Game Math/Big Numbers Precision and Formatting.md | math, game-math, numbers, precision, floating-point, big-numbers, formatting, simulators, leaderboards, datastores, luau | ~5.3k tok
+- Big Numbers Precision and Formatting | 40 Game Math/Big Numbers Precision and Formatting.md | math, game-math, numbers, precision, floating-point, big-numbers, formatting, simulators, leaderboards, datastores, luau | ~5.5k tok
 - Curves in Luau - Paths Beams and Motion | 40 Game Math/Curves in Luau - Paths Beams and Motion.md | math, game-math, curves, bezier, catmull-rom, splines, beams, path2d, rails, cables, projectiles, ui, luau | ~5.5k tok
 - Dot and Cross Products in Gameplay | 40 Game Math/Dot and Cross Products in Gameplay.md | math, game-math, vectors, dot-product, cross-product, gameplay, combat, movement, luau | ~6.1k tok
 - Game Math Start Here | 40 Game Math/Game Math Start Here.md | math, game-math, hub, vectors, rotations, probability, collision, numbers | ~1.3k tok

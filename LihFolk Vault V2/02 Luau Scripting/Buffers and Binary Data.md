@@ -12,7 +12,7 @@ tags: [luau, buffer, binary, serialization, networking, compression, type/guide,
 > - Every format starts with a version byte and has a round-trip test.
 > - Writer and reader live together and mirror each other.
 >
-> Cost: TL;DR ~200 tok · whole note ~5.0k tok. Read more: ## 2. A typed writer and reader · ## Nuances and edge cases · ## Common mistakes · ## Checklist
+> Cost: TL;DR ~200 tok · whole note ~5.1k tok. Read more: ## 2. A typed writer and reader · ## Nuances and edge cases · ## Common mistakes · ## Checklist
 <!-- tldr:end -->
 
 `buffer` is a Luau type for a fixed-size, mutable block of raw bytes, with functions to read and write integers, floats, strings and bit fields at byte offsets. It replaces most uses of `string.pack`/`string.unpack` and of hand-rolled string encodings. Use it to make network payloads and saved data compact, to implement binary formats, and to give hot numeric code a dense, native-friendly memory layout. This note covers the API and its exact semantics, a typed reader/writer, quantization techniques, buffers across remotes, attributes and DataStores, `EncodingService` (base64, compression, hashing), and a production case where a binary clip format cut animation data to a fraction of its instance size.
@@ -45,7 +45,7 @@ Exact rules (Docs):
 
 ### Value conversions to remember
 
-- `writeu8(b, 0, 300)` stores `300 % 256 = 44` (Rule of thumb: integer writes wrap/truncate to the width; verify edge cases in your Studio version and never rely on it; clamp first).
+- `writeu8(b, 0, 300)` stores `300 % 256 = 44`. Integer writes wrap modulo the width (`writei16(40000)` reads back `-25536`), fractions are truncated toward zero (`writei16(-1.5)` gives `-1`), and NaN or `inf` is stored as `0` (measured in Studio 0.749 and the Luau VM 0.748). Clamp and round first, and check `math.isfinite` before that: `math.clamp(NaN, lo, hi)` returns NaN, so a NaN position is silently packed as 0, the world origin.
 - `writef32` rounds a double to single precision: about 7 significant digits. `0.1` read back is `0.10000000149011612`. Do not compare round-tripped floats with `==`.
 - Non-integer values passed to integer writes are converted; clamp and round explicitly so behaviour is obvious.
 - `writei16` range is -32,768 to 32,767; `writeu16` 0 to 65,535; `writeu32` 0 to 4,294,967,295.
