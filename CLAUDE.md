@@ -36,6 +36,8 @@ This repo is shared by `username34577` (owner) and `djacheta`, each with their o
 
 ## Game research (consult before major decisions)
 
+- **Roblox Research Library** (`Roblox Research Library/00 - Master Index.md`): curated, verified GitHub repos and YouTube resources plus distilled principles (design, loops, retention, UI/UX, monetization, game feel) that point into the vault. Check it before design or build decisions and cite the sections used.
+
 - Before a major game-development decision (a new feature or system, economy or monetization, UI redesign, onboarding or progression change), consult the references and say which ones you used: `python "research/Roblox Game Research/_tools/research_index.py" --consult "..."`, then follow the `game-research` skill. A UserPromptSubmit hook in `.claude/settings.json` adds the top matches to prompts that look like design decisions. For read-only audits or unrelated work, set `RESEARCH_HOOK=readonly` (report only) or `off` so the SessionStart hook writes nothing.
 - Log each such decision as a row in `research/Roblox Game Research/Reference Log.md` (which references influenced which feature).
 - New recordings and screenshots go in `research/Roblox Game Research/_inbox/`; the SessionStart hook files them and rebuilds the index. Hub: `research/Roblox Game Research/Roblox Game Research.md`.
