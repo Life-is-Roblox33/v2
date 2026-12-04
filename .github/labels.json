@@ -105,6 +105,11 @@
   "description": "games/arsenists/**"
  },
  {
+  "name": "area:game-can-game",
+  "color": "0052cc",
+  "description": "games/can-game/**"
+ },
+ {
   "name": "area:game-lifeisroblox",
   "color": "0052cc",
   "description": "games/lifeisroblox/**"
