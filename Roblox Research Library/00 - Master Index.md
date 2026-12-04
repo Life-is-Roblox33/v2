@@ -28,6 +28,7 @@ When asked to design or build a feature:
 | `11 - Reusable Techniques.md` | Pattern cards (problem → technique → when not → source) | Quick recipes |
 | `12 - Implementation Examples.md` | Where full, reviewed code lives in the vault | Building a system |
 | `14 - Watched Talk Notes.md` | Lessons and figures from the talks Gemini watched (RDC analytics, social, onboarding, Onett, GMTK) | Evidence for retention, analytics and A/B testing decisions |
+| `15 - VFX, Animation and Sound Tools.md` | The tool stack for effects, animation and sound: what each app is for, cost, what Claude can connect to, AI tools, the asset-to-game workflow | Choosing tools; planning polish for a moment (VFX + animation + sound together) |
 | `13 - Research Backlog.md` | Videos to watch, knowledge gaps, how to add resources | Continuing the research |
 
 ## Mapping to the original request's 14 knowledge sections
