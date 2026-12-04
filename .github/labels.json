@@ -100,6 +100,21 @@
   "description": "games/snatch-the-sun/**"
  },
  {
+  "name": "area:game-arsenists",
+  "color": "0052cc",
+  "description": "games/arsenists/**"
+ },
+ {
+  "name": "area:game-lifeisroblox",
+  "color": "0052cc",
+  "description": "games/lifeisroblox/**"
+ },
+ {
+  "name": "area:research-library",
+  "color": "0052cc",
+  "description": "Roblox Research Library/**"
+ },
+ {
   "name": "area:game-templates",
   "color": "006b75",
   "description": "Shared: coordinate. games/_templates/**"
