@@ -16,4 +16,6 @@
 14. **Readability and access:** contrast at least 4.5:1 for text (this fork's `STYLE-SPEC.md`), colourblind-safe palettes, text size options, toggles to reduce effects. *[[Accessibility]]*; *[[Colourblind Palettes Text Size and Tooltips]]*; *[[Comfort Toggles - Flashes Damage Numbers and Hit-Stop]]*.
 15. **Respect the brain's limits:** attention and memory are small. Group things, use consistent icons, and show only what matters right now. GDC *The Gamer's Brain* (Celia Hodent) [K]; video *Choice Paralysis* [K].
 
+**Added from Roblox *UI/UX Essentials* [W] (`14`):** use conventions (E to interact, green accept, red cancel), visual hierarchy (bright key rewards, a bigger primary button, space around featured items), contextual buttons on phones, and bulk actions for repeated tasks.
+
 **House style for this studio:** the `lihfolk-ui` skill and `LihFolk Vault V2/21 LihFolk UI Design System`. Read `research/Visual Playbook.md` before any UI pass (fork CLAUDE.md).
