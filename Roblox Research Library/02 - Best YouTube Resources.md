@@ -21,15 +21,15 @@ Researched 2026-12-04. Candidates were found by searching YouTube directly. **Ev
    - Rewarded video mostly reaches non-payers.
    - Ads gave +10% D7 retention in a randomized study.
    - A/B test community requests.
-3. **How Top Studios Use Analytics and Experimentation to Grow | RDC 2025** · Roblox · 37:03 · [link](https://www.youtube.com/watch?v=j6OPA95-1O0) · 8.9 · [U]
+3. **How Top Studios Use Analytics and Experimentation to Grow | RDC 2025** · Roblox · 37:03 · [link](https://www.youtube.com/watch?v=j6OPA95-1O0) · 9.3 · **[W]** (notes in `14`)
    How studios use funnels, A/B tests and Roblox's built-in experiments. Analytics is what turns guesses into decisions.
 4. **Juice it or lose it** · Martin Jonasson & Petri Purho · grapefrukt · 15:38 · [link](https://www.youtube.com/watch?v=Fy0aCDmgnxg) · 9.0 · [K]
    The classic live demo: a plain Breakout clone becomes fun purely through feedback. They add tweening, squash and stretch, particles, sound, screen shake and "personality", one at a time. **Lesson:** the rules don't change, yet how it feels does. Every action needs an exaggerated, layered response.
 5. **The art of screenshake** · Jan Willem Nijman (Vlambeer) · Dutch Game Garden · 44:10 · [link](https://www.youtube.com/watch?v=AJdEqssNZ-U) · 8.8 · [K]
    About 30 tricks applied to a plain shooter: bigger bullets, muzzle flash, hit pause, knockback, screen shake, permanence (shells and corpses stay), camera lerp and kick. **Lesson:** "feel" is many tiny decisions that stack up. It's also the origin of hit-stop and permanence as common techniques.
-6. **How to Keep Players Engaged (Without Being Evil)** · Game Maker's Toolkit · 10:46 · [link](https://www.youtube.com/watch?v=hbzGO_Qonu0) · 8.7 · [K]
+6. **How to Keep Players Engaged (Without Being Evil)** · Game Maker's Toolkit · 10:46 · [link](https://www.youtube.com/watch?v=hbzGO_Qonu0) · 8.7 · **[W]** (notes in `14`)
    Contrasts manipulative hooks (Skinner-box schedules, fear of missing out) with *intrinsic* motivation: mastery, curiosity, goals players set themselves. **Lesson:** build engagement from the game itself; use reward schedules as seasoning, not as the meal.
-7. **The Power of Social: Unlock More Engagement in Your Experiences | RDC 2024** · Roblox · 40:29 · [link](https://www.youtube.com/watch?v=LMUQpm0HpEQ) · 8.6 · [U]
+7. **The Power of Social: Unlock More Engagement in Your Experiences | RDC 2024** · Roblox · 40:29 · [link](https://www.youtube.com/watch?v=LMUQpm0HpEQ) · 8.8 · **[W]** (notes in `14`: friends ≈ 2× session length)
    Roblox's talk on social features such as friends, parties and co-play. Social play is central to Roblox (see the vault's *Social Design and Multiplayer Play* note). I didn't verify any specific share of players who play with friends.
 8. **Secrets of Game Feel and Juice** · Game Maker's Toolkit · 5:19 · [link](https://www.youtube.com/watch?v=216_5nu4aVQ) · 8.4 · [K]
    A 5-minute summary of input response, animation, particles and sound working together. Good to show friends before a polish pass.
@@ -47,15 +47,15 @@ Researched 2026-12-04. Candidates were found by searching YouTube directly. **Ev
 |---|---|---|---|---|
 | [The Retention Playbook | RDC 2025](https://www.youtube.com/watch?v=YgyfcMfxQcI) | 37:00 · 1y | Retention strategy from Roblox | U | 9.2 |
 | [Mastering Monetization | RDC 2026](https://www.youtube.com/watch?v=hoMbv_R8AMU) | 30:23 · 1mo | Store features, rewarded video, ads ROAS, A/B testing; notes in `08` | **W** | 9.3 |
-| [Analytics and Experimentation | RDC 2025](https://www.youtube.com/watch?v=j6OPA95-1O0) | 37:03 · 1y | Funnels, A/B tests | U | 8.9 |
-| [The Power of Social | RDC 2024](https://www.youtube.com/watch?v=LMUQpm0HpEQ) | 40:29 · 2y | Social features and engagement | U | 8.6 |
+| [Analytics and Experimentation | RDC 2025](https://www.youtube.com/watch?v=j6OPA95-1O0) | 37:03 · 1y | Funnels, A/B tests | **W** | 8.9 |
+| [The Power of Social | RDC 2024](https://www.youtube.com/watch?v=LMUQpm0HpEQ) | 40:29 · 2y | Social features and engagement | **W** | 8.6 |
 | [How Server Authority works on Roblox](https://www.youtube.com/watch?v=hb14MxhZiOU) | 14:21 · 4mo | Authority model, prediction | U | 8.5 |
 | [How to start using Server Authority](https://www.youtube.com/watch?v=-DJy_CfK2Vk) | 7:35 · 3mo | Setup walkthrough | U | 8.0 |
 | [Using Roblox Tools to Improve Performance | RDC 2024](https://www.youtube.com/watch?v=cWDNVvOh4o0) | 37:27 · 2y | Profilers and memory tools | U | 8.2 |
 | [How to optimize performance on Roblox](https://www.youtube.com/watch?v=VDO_amtWfDw) | 9:58 · 1y | Performance basics | U | 7.6 |
 | [How to use the MicroProfiler on Roblox](https://www.youtube.com/watch?v=XLCZfGEm9tU) | 4:27 · 2y | Reading frame timing | U | 7.5 |
 | [Single vs Multi script architecture](https://www.youtube.com/watch?v=Yxh8IsUIsZk) | 10:50 · 1y | One entry script + modules vs many scripts | U | 7.8 |
-| [Onboarding Essentials](https://www.youtube.com/watch?v=XfxbdKtSbOI) | 12:12 · 3y | First-session design | U | 8.0 |
+| [Onboarding Essentials](https://www.youtube.com/watch?v=XfxbdKtSbOI) | 12:12 · 3y | First-session design | **W** | 8.0 |
 | [What are onboarding techniques on Roblox?](https://www.youtube.com/watch?v=dXqZC4x2Vn8) | 2:49 · 2y | Short summary | U | 6.8 |
 | [What are retention metrics on Roblox?](https://www.youtube.com/watch?v=LpAU6TheAZ4) | 2:54 · 3y | D1/D7/D30 definitions | U | 6.9 |
 | [Tracking funnel and economy events](https://www.youtube.com/watch?v=NFLP-FVv834) | 20:51 · 2y | AnalyticsService funnels and economy events | U | 8.1 |
@@ -77,7 +77,7 @@ Researched 2026-12-04. Candidates were found by searching YouTube directly. **Ev
 | [How to Boost your Game using Roblox Funnel Analytics](https://www.youtube.com/watch?v=u_8p65Bsm2Y) | GnomeCode | 7:56 · 1y | Funnels in practice | U | 7.5 |
 | [How Modern Roblox UI Actually Works](https://www.youtube.com/watch?v=Ezk3vEOvv8o) | Leif | 14:56 · 11mo | Modern UI construction | U | 7.4 |
 | [Here's Why Roblox Games Blow Up](https://www.youtube.com/watch?v=Y93DRfB-Deo) | AlvinBlox | 11:01 · 1y | Growth and virality opinions | U | 6.8 |
-| [Onett's Fireside Chat RDC 2025](https://www.youtube.com/watch?v=23KtIxQ7YBU) | Hoops The Bee (fan re-upload) | 12:50 · 1y | Bee Swarm Simulator's creator on design | U | 7.6 |
+| [Onett's Fireside Chat RDC 2025](https://www.youtube.com/watch?v=23KtIxQ7YBU) | Hoops The Bee (fan re-upload) | 12:50 · 1y | Bee Swarm Simulator's creator on design | **W** | 7.6 |
 
 *Note:* TheDevKing's "Advanced Roblox Scripting" series is from 2019–2020. It's still useful for concepts, but some APIs have changed since, so check the docs.
 

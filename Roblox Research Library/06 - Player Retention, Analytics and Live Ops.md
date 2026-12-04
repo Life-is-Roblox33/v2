@@ -32,7 +32,14 @@ Covers knowledge sections **6 Player Retention, 13 Analytics and Player Behavior
 19. **Remove frustration before adding content:** quick respawn, undo, settings, autosave indicator, skippable tips. *[[Top 25 QoL Wins by Effort]]*; *[[QoL Audit Checklist]]*.
 20. **Every death or loss shows a one-line cause and counter.** *Case Study - Doors*.
 
+### Added from watched talks [W] (see `14`)
+- **Friends ≈ 2× longer sessions; days 1–7 are the friend-making window** (RDC 2024 *Power of Social*, Roblox figures).
+- **Keep day one simple forever; gate depth behind quests and areas** (Onett, Bee Swarm). Don't make early content irrelevant by rushing players to new updates.
+- **Onboarding is a few minutes long, with quick early level-ups and a tease of long-term goals,** ending with a celebration and a clear next step (Roblox *Onboarding Essentials*).
+
 ## Analytics (how to know what's working)
+- **A/B tests, not before-and-after comparisons.** Run them 14+ days (30+ for new-player monetization), start risky changes at about 10%, segment surprising results, and reject wins that hurt the experience (RDC 2025 *Analytics and Experimentation*, examples from Brookhaven, Adopt Me and TDS in `14`).
+- **Feature flags** so a broken feature can be switched off instantly (same talk).
 - **One server-only analytics module, with every call in `pcall`.** All currency changes go through one function that logs economy events. *[[Analytics and Funnels]]*.
 - **Don't put user IDs, timestamps or free text in custom fields** (too many unique values break the reports). Use one event name with a field, not one event per item. *[[Analytics and Funnels]]*.
 - **Analytics events come only from published servers;** nothing shows up from Studio tests. *[[Measuring Onboarding…]]*.
