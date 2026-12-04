@@ -22,6 +22,21 @@ Which tools to use for effects, animation and sound in our Roblox games, how the
 | **Music** | Roblox licensed library | **Suno** (paid plan, read the terms) or a commissioned composer | Free |
 | **Glue** | **Animation markers** fire VFX and sound on the exact frame | | Free |
 
+### Decision 2026-12-04: free tools only
+djacheta chose to use **free tools only**. The stack below is what we use; the paid tools in sections 3 to 6 stay documented for later and are **not** in use.
+
+| Job | Free tool |
+|---|---|
+| VFX | Studio VFX instances + **roblox-vfx** skill + **Arc** + Ros Particle Editor (optional) |
+| VFX textures and meshes | **Blender**, **Krita** or **Photopea**, the skill's generated textures |
+| Animation | Studio **Animation Editor** (IK, Animation Capture) + **Prompt to Animation** + **Blender** with the free Blender Animations Plugin; **Mixamo** for NPC motion (licence limits apply) |
+| Sound effects | **Our own recordings** + Roblox licensed library + **Sonniss GDC** bundle + **ElevenLabs free plan** only with attribution in the credits |
+| Sound editing | **Audacity** + **ffmpeg** (Claude). Reaper's 60-day trial is not a free tool, so it's not used |
+| Music | Roblox licensed library only (Suno's free plan is personal use only, so it can't go in our game) |
+| AI | Roblox's built-in generators (Prompt to Animation, generate_mesh, texture, material), Animation Capture, text-to-speech |
+
+Paid tools replaced: VFX Forge or Sine VFX → the skill + Arc; Moon Animator 2 → Studio editor + Blender (cutscene cameras get scripted); Cascadeur → Blender; EmberGen → painted and generated flipbooks; Reaper → Audacity + ffmpeg; Suno or a composer → the Roblox library.
+
 **The one install that unlocks the most: Blender.** It isn't on djacheta's PC yet **[Here]**. With it, Claude can make VFX meshes, build fish rigs and animations, and drive Blender directly (Blender MCP or headless scripts). Install it with `setup\onboard.ps1 -Install -WithBlender`.
 
 **Total to start: $0.** The paid upgrades, each only when a real need shows up: Reaper ($60), Moon Animator 2 (~$30), VFX Forge (~$17), ElevenLabs paid plan, EmberGen indie, Cascadeur Indie.
