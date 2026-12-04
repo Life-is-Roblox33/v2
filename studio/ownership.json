@@ -23,6 +23,9 @@
     },
     { "id": "game-vfx-lab", "paths": ["games/vfx-lab/**", "test-reports/vfx-lab/**"], "lead": "username34577", "shared": false },
     { "id": "game-snatch-the-sun", "paths": ["games/snatch-the-sun/**"], "lead": "username34577", "shared": false },
+    { "id": "game-arsenists", "paths": ["games/arsenists/**"], "lead": "djacheta", "shared": false, "note": "Future game concept (djacheta)" },
+    { "id": "game-lifeisroblox", "paths": ["games/lifeisroblox/**"], "lead": "djacheta", "shared": false },
+    { "id": "research-library", "paths": ["Roblox Research Library/**"], "lead": "djacheta", "shared": true, "note": "Curated repos/videos and principles; points into the vault" },
     { "id": "game-templates", "paths": ["games/_templates/**"], "lead": "username34577", "shared": true },
     {
       "id": "test-harness",
