@@ -12,7 +12,7 @@ Researched 2026-12-04. Candidates were found by searching YouTube directly. **Ev
 ---
 
 ## Top 10 and why they're there
-1. **The Retention Playbook: Turning Players into Fans | RDC 2025** · Roblox · 37:00 · [link](https://www.youtube.com/watch?v=YgyfcMfxQcI) · 9.2 · [U]
+1. **The Retention Playbook: Turning Players into Fans | RDC 2025** · Roblox · 37:00 · [link](https://www.youtube.com/watch?v=YgyfcMfxQcI) · 9.2 · **[W]** (notes in `14`)
    Roblox's own conference talk on retention, the metric that drives discovery on the platform. It's the most directly relevant talk for making a game that keeps players. Highest priority to watch.
 2. **Mastering Monetization: Lessons from Top Creators | RDC 2026** · Roblox · 30:23 · [link](https://www.youtube.com/watch?v=hoMbv_R8AMU) · 9.3 · **[W]**
    The newest official monetization talk. Gemini watched it, and its notes (with timestamps and the measured figures Roblox presented) are in `08 - Monetization.md`. Key lessons:
@@ -45,7 +45,7 @@ Researched 2026-12-04. Candidates were found by searching YouTube directly. **Ev
 ### Roblox: official talks and tutorials (Roblox / Roblox Creators)
 | Video | Length / age | Notes | Status | Score |
 |---|---|---|---|---|
-| [The Retention Playbook | RDC 2025](https://www.youtube.com/watch?v=YgyfcMfxQcI) | 37:00 · 1y | Retention strategy from Roblox | U | 9.2 |
+| [The Retention Playbook | RDC 2025](https://www.youtube.com/watch?v=YgyfcMfxQcI) | 37:00 · 1y | Retention strategy from Roblox | **W** | 9.2 |
 | [Mastering Monetization | RDC 2026](https://www.youtube.com/watch?v=hoMbv_R8AMU) | 30:23 · 1mo | Store features, rewarded video, ads ROAS, A/B testing; notes in `08` | **W** | 9.3 |
 | [Analytics and Experimentation | RDC 2025](https://www.youtube.com/watch?v=j6OPA95-1O0) | 37:03 · 1y | Funnels, A/B tests | **W** | 8.9 |
 | [The Power of Social | RDC 2024](https://www.youtube.com/watch?v=LMUQpm0HpEQ) | 40:29 · 2y | Social features and engagement | **W** | 8.6 |
@@ -59,7 +59,7 @@ Researched 2026-12-04. Candidates were found by searching YouTube directly. **Ev
 | [What are onboarding techniques on Roblox?](https://www.youtube.com/watch?v=dXqZC4x2Vn8) | 2:49 · 2y | Short summary | U | 6.8 |
 | [What are retention metrics on Roblox?](https://www.youtube.com/watch?v=LpAU6TheAZ4) | 2:54 · 3y | D1/D7/D30 definitions | U | 6.9 |
 | [Tracking funnel and economy events](https://www.youtube.com/watch?v=NFLP-FVv834) | 20:51 · 2y | AnalyticsService funnels and economy events | U | 8.1 |
-| [UI/UX Essentials](https://www.youtube.com/watch?v=lOOvOIJoMi4) | 16:45 · 3y | Roblox UI basics | U | 7.6 |
+| [UI/UX Essentials](https://www.youtube.com/watch?v=lOOvOIJoMi4) | 16:45 · 3y | Roblox UI basics | **W** | 7.6 |
 | [The Fundamentals Of User Experience | RDC 2021](https://www.youtube.com/watch?v=cY1B5_x4RoU) | 13:38 · 5y | UX principles (older) | U | 6.9 |
 
 ### Roblox: community educators

@@ -4,15 +4,12 @@
 Watch these and turn each one's notes from [U]/[K] to [W] in `02`, and add the lessons to the right section file.
 
 **Priority order**
-1. The Retention Playbook | RDC 2025 (`YgyfcMfxQcI`), the full panel; Onett's part is done (`14`)
-2. UI/UX Essentials (`lOOvOIJoMi4`)
+1. How Server Authority works on Roblox (`hb14MxhZiOU`)
+2. Using Roblox Tools to Improve Performance | RDC 2024 (`cWDNVvOh4o0`)
+3. Re-watch the [K] classics to confirm the notes: Juice it or lose it, The art of screenshake.
+4. **Sardoinky video, minutes 60 onward** (`Y4pWtFFGdiQ`): the endgame of the can-opening reference game. Hourly retries are running.
 
-3. How Server Authority works on Roblox (`hb14MxhZiOU`)
-4. Using Roblox Tools to Improve Performance | RDC 2024 (`cWDNVvOh4o0`)
-5. Re-watch the [K] classics to confirm the notes: Juice it or lose it, The art of screenshake.
-6. **Sardoinky video, minutes 60 onward** (`Y4pWtFFGdiQ`): the endgame of the can-opening reference game. Hourly retries are running.
-
-*Done 2026-12-04 (see `14`): Analytics and Experimentation, The Power of Social, Onett's Fireside Chat, Onboarding Essentials, GMTK Keep Players Engaged, Mastering Monetization (`08`).*
+*Done 2026-12-04 (see `14`): Retention Playbook (full panel), UI/UX Essentials, Analytics and Experimentation, The Power of Social, Onett's Fireside Chat, Onboarding Essentials, GMTK Keep Players Engaged, Mastering Monetization (`08`).*
 
 How: `watch` skill with the Gemini engine; ask for numbered lessons with timestamps and data separated from opinion. If Gemini returns 503 errors, try `WATCH_GEMINI_MODEL=gemini-3.8-flash` or retry later.
 

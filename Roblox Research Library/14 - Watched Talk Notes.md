@@ -54,10 +54,31 @@ Fan cut showing only Onett's answers: [video](https://www.youtube.com/watch?v=23
 5. **Flow:** difficulty scales with skill, with fast restarts after failure.
 *Qualitative; no metrics.*
 
+## The Retention Playbook (RDC 2025): full panel
+[Video](https://www.youtube.com/watch?v=YgyfcMfxQcI). Panel: Evade, Jailbreak, Bee Swarm Simulator, Gunfight Arena.
+1. **Fun before optimization:** retention work on a loop that isn't fun returns nothing (05:40).
+2. **Pace content; don't dump it.** One or two guns a week over 10 weeks beats 10 guns in one week. Seasons and passes pace content (14:30).
+3. **Keep the early game simple and stable;** tuck depth behind progression gates (31:40).
+4. **Small core team, big community:** Jailbreak launched with 2 people (70,000 players at its day-1 peak) and was helped by hundreds of community members for bug reports, assets and tools (21:10).
+5. **Watch behaviour, not only loud voices:** for every vocal player there are hundreds of silent ones. Use analytics, playthrough videos and tests with brand-new players (30:40, 35:45).
+6. **Fairness in seasons:** Gunfight Arena's season 3 starter gun did exactly the same damage as the base one, so new seasons don't add power creep (32:05).
+7. **Watch the first 48 hours after an update closely** (Evade, 20:35).
+
+## UI/UX Essentials (Roblox Creators)
+[Video](https://www.youtube.com/watch?v=lOOvOIJoMi4)
+1. **UI shows information; UX is how players act on it.**
+2. **Phone screens are small:** show the most-used, decision-critical things first; swap context buttons automatically.
+3. **Visual hierarchy:** bright, high-contrast colours for key rewards, bigger buttons for primary actions, empty space around featured shop items.
+4. **Use conventions:** E to interact, green to accept, red to cancel, familiar metaphors (cards for spells).
+5. **Remove friction:** map flows as flowcharts, give multiple ways to do common actions, and make repeated actions faster (e.g. buying in bulk).
+*Qualitative; no metrics.*
+
 ---
 
 ## What changes in the library because of these (summary)
 - **Retention (`06`):** add "players with friends play about 2× longer" and "days 1–7 are the friend-making window" (RDC 2024); "keep day one simple, gate depth" (Onett).
 - **Analytics (`06`):** A/B tests of 14+ days (30+ for monetization); feature flags; segment surprises; reject wins that hurt the experience.
 - **Thumbnails (`06`):** show the core fantasy and A/B test 3–5 at a time.
+- **Content pacing (`06`):** spread releases out; seasons with no power creep (Retention Playbook panel).
+- **UI (`07`):** hierarchy, conventions, bulk actions (UI/UX Essentials).
 - **Monetization (`08`):** contextual upsells on locked items worked for Brookhaven *when tested*; a clearer starter item worked for Adopt Me.
