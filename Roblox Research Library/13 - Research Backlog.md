@@ -4,16 +4,15 @@
 Watch these and turn each one's notes from [U]/[K] to [W] in `02`, and add the lessons to the right section file.
 
 **Priority order**
-1. The Retention Playbook | RDC 2025 (`YgyfcMfxQcI`)
-2. How Top Studios Use Analytics and Experimentation | RDC 2025 (`j6OPA95-1O0`)
-3. The Power of Social | RDC 2024 (`LMUQpm0HpEQ`)
-4. Onett's Fireside Chat, Bee Swarm Simulator (`23KtIxQ7YBU`)
-5. Onboarding Essentials (`XfxbdKtSbOI`)
-6. UI/UX Essentials (`lOOvOIJoMi4`)
-7. How Server Authority works on Roblox (`hb14MxhZiOU`)
-8. Using Roblox Tools to Improve Performance | RDC 2024 (`cWDNVvOh4o0`)
-9. Re-watch the [K] classics to confirm the notes: Juice it or lose it, The art of screenshake, GMTK *Keep Players Engaged*.
-10. **Sardoinky video, minutes 40 onward** (`Y4pWtFFGdiQ`): the endgame and prestige of the can-opening reference game. A retry is scheduled.
+1. The Retention Playbook | RDC 2025 (`YgyfcMfxQcI`), the full panel; Onett's part is done (`14`)
+2. UI/UX Essentials (`lOOvOIJoMi4`)
+
+3. How Server Authority works on Roblox (`hb14MxhZiOU`)
+4. Using Roblox Tools to Improve Performance | RDC 2024 (`cWDNVvOh4o0`)
+5. Re-watch the [K] classics to confirm the notes: Juice it or lose it, The art of screenshake.
+6. **Sardoinky video, minutes 60 onward** (`Y4pWtFFGdiQ`): the endgame of the can-opening reference game. Hourly retries are running.
+
+*Done 2026-12-04 (see `14`): Analytics and Experimentation, The Power of Social, Onett's Fireside Chat, Onboarding Essentials, GMTK Keep Players Engaged, Mastering Monetization (`08`).*
 
 How: `watch` skill with the Gemini engine; ask for numbered lessons with timestamps and data separated from opinion. If Gemini returns 503 errors, try `WATCH_GEMINI_MODEL=gemini-3.8-flash` or retry later.
 

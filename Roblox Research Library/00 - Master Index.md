@@ -27,6 +27,7 @@ When asked to design or build a feature:
 | `10 - Successful Game Breakdowns.md` | 20 Roblox hits: loop, mechanism, the principle to take | Finding a proven mechanism for a game idea |
 | `11 - Reusable Techniques.md` | Pattern cards (problem → technique → when not → source) | Quick recipes |
 | `12 - Implementation Examples.md` | Where full, reviewed code lives in the vault | Building a system |
+| `14 - Watched Talk Notes.md` | Lessons and figures from the talks Gemini watched (RDC analytics, social, onboarding, Onett, GMTK) | Evidence for retention, analytics and A/B testing decisions |
 | `13 - Research Backlog.md` | Videos to watch, knowledge gaps, how to add resources | Continuing the research |
 
 ## Mapping to the original request's 14 knowledge sections
