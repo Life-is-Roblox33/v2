@@ -17,7 +17,7 @@ Files:
 - **Unverified**: a hunch or a single unexplained observation. Allowed in the log, never promoted.
 
 ## At the end of a session (5 minutes)
-1. List what went wrong or took longer than it should: failed commands, wrong assumptions, things the owner had to correct, tests that caught something.
+1. List what went wrong or took longer than it should: failed commands, wrong assumptions, things a developer had to correct, tests that caught something.
 2. For each, write a [[Lessons Log]] entry: context, what happened, root cause, fix, **evidence** (command output, test report, commit, doc link), label.
 3. Search [[Recurring Mistakes]] and `LihFolk Vault V2/SYMPTOMS.md` for the same mistake. If it's there, add 1 to its count and the date instead of a new row.
 4. Promote (below). A lesson that changes nothing future sessions read is only half kept.
@@ -28,7 +28,7 @@ Files:
 | A **Verified** lesson about Roblox behaviour (a symptom with a known cause and fix) | One line in `LihFolk Vault V2/SYMPTOMS.md` (`symptom \| cause \| fix \| [[note]]`), and a Field Note if it needs more than a line |
 | The same mistake twice | A row in [[Recurring Mistakes]] with a prevention rule |
 | A recurring mistake that a tool can catch | Enforce it: a selene/luau-lsp/StyLua setting (`dev/lint/`), a hook rule (`hooks/scripts/rules.tsv`), or an rbxtest check. Enforced beats remembered |
-| A recurring mistake about how to work (process, git, tools) | One line in `CLAUDE.md` or `AGENTS.md`, owner's OK first |
+| A recurring mistake about how to work (process, git, tools) | One line in `CLAUDE.md` or `AGENTS.md`, through a PR (either developer) |
 | A procedure used 3+ times | A skill under `skills/` |
 
 Never promote **Unverified** lessons. Never store secrets, account details or anything about players in the log.

@@ -8,7 +8,7 @@ tags: [studio, security]
 ## Accounts stay separate
 
 - Each developer uses **their own** GitHub account (`gh auth login` on their PC), **their own** Claude account, and **their own** Roblox account. Never share passwords, tokens, API keys, cookies or recovery codes, not even temporarily, not in chat, issues, handoffs or commits.
-- Access is granted by the owner through GitHub (organization/repo roles) and Roblox (group roles), never by sharing a login.
+- Access is granted by either admin (`username34577`, `djacheta`; D-007) through GitHub (organization/repo roles) and Roblox (group roles), never by sharing a login.
 - Claude sessions act with the signed-in developer's own credentials. A session never asks for, prints or stores another person's credentials.
 
 ## Secrets never enter git or shared memory
@@ -21,7 +21,7 @@ tags: [studio, security]
 | `.ROBLOSECURITY` cookie | Nowhere. Never copied, never used by scripts |
 | Machine-specific settings | `.claude/settings.local.json`, `.studio-local/` (both git-ignored) |
 
-Checks: `pre-commit` and `pre-push` scan for tokens, keys, private keys, Roblox cookies, credential files; CI scans every push and PR (`python dev/studio/checks.py secrets`). If a real secret was pushed: revoke/rotate it first (it is public the moment it's pushed), then remove it; rewriting history needs the owner's approval.
+Checks: `pre-commit` and `pre-push` scan for tokens, keys, private keys, Roblox cookies, credential files; CI scans every push and PR (`python dev/studio/checks.py secrets`). If a real secret was pushed: revoke/rotate it first (it is public the moment it's pushed), then remove it. Rewriting history is blocked by the `main` ruleset; for a leaked secret, rotating it is the fix, and any history rewrite needs the human developer's yes, a temporary ruleset change, and the other developer told first (their clone must re-sync).
 
 ## Public repository implications (owner decision, DECISIONS D-005)
 
@@ -39,11 +39,11 @@ The repo is **public** and a **fork** of `lihfolk-cy/v2-vault`:
 - Game code written here: no licence file yet. Public but **not** open source: all rights reserved by default. Add a licence only by owner decision.
 - Third-party assets, sounds, fonts: record source and licence in the game's asset manifest before use.
 
-## Changes that always need the owner's explicit approval
+## Changes that need a human yes (either admin, not both)
 
-Destructive operations (deleting branches/files others use, history rewrites), permission and role changes (GitHub, Roblox), paid services (LFS, Actions minutes beyond free, plans), production publishing, repository visibility, and changes to security controls (hooks, CI security checks, branch protection, CODEOWNERS).
+Either developer may make these; their Claude session asks the human developer running it first and never does them on its own: paid services (LFS, Actions minutes beyond free, plans), Roblox production publishing, repository deletion or visibility changes, deleting branches or files the other developer uses, and weakening a security control (secret scanning, guard hooks, the no-force-push/no-deletion rulesets). Never allowed, by anyone: force-pushing or rewriting shared history, deleting `main`, overwriting the other developer's branch or uncommitted work, committing secrets, or copying private studio-intel content into this public repo.
 
-## Recommended (owner approval)
+## Recommended (either admin)
 
 - Enable GitHub **secret scanning and push protection** (free on public repos): Settings → Code security.
 - Enable **Dependabot alerts** for the Actions workflows.

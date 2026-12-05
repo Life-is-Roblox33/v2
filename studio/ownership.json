@@ -1,9 +1,10 @@
 {
   "_doc": "Subsystem ownership map. First matching area wins, so specific areas come before general ones. Read by dev/studio/studio.py (conflict checks) and dev/studio/checks.py (validation). Human guide: studio/OWNERSHIP.md.",
   "repo": "Life-is-Roblox33/v2",
+  "_doc_developers": "Equal studio administrators (DECISIONS D-007, 2026-12-04): either one may change, merge or approve anything; neither needs the other's approval. Role \"admin\" (and legacy \"owner\") may release a task for someone else.",
   "developers": {
-    "username34577": { "role": "owner", "can_approve": ["architecture", "security", "destructive", "publishing", "infra"] },
-    "djacheta": { "role": "developer", "can_approve": [] }
+    "username34577": { "role": "admin", "can_approve": ["architecture", "security", "destructive", "permission", "paid-service", "publishing", "infra"] },
+    "djacheta": { "role": "admin", "can_approve": ["architecture", "security", "destructive", "permission", "paid-service", "publishing", "infra"] }
   },
   "areas": [
     {
@@ -43,8 +44,7 @@
       ],
       "lead": "username34577",
       "shared": true,
-      "review": "owner",
-      "note": "Workflow, CI, hooks, toolchain and agent instructions: owner review required"
+      "note": "Workflow, CI, hooks, toolchain and agent instructions: either admin may change; mention it on the PR (CODEOWNERS requests the other admin for visibility)"
     },
     {
       "id": "studio-knowledge",
@@ -65,8 +65,7 @@
       "id": "repo-docs",
       "paths": ["README.md", "CHANGELOG.md", "LICENSE.md", "REVIEWERS.md"],
       "lead": "username34577",
-      "shared": true,
-      "review": "owner"
+      "shared": true
     }
   ],
   "knowledge_paths": {

@@ -51,7 +51,7 @@ Build with `lihfolk-ui` / `roblox-ui-builder`.
 - Palette (cartoon / realistic / synth), loudness targets, music mood:
 - Sources: licensed only (Creator Store audio or an owned library); see `lihfolk-sfx`.
 
-## 10. Do / Don't (examples the owner approved or rejected)
+## 10. Do / Don't (examples the developers approved or rejected)
 | Do | Don't |
 |---|---|
 | | |

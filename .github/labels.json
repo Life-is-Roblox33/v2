@@ -65,9 +65,9 @@
   "description": "Someday"
  },
  {
-  "name": "needs-owner-approval",
+  "name": "high-impact",
   "color": "e99695",
-  "description": "Architecture, security, destructive or publishing change: owner must approve"
+  "description": "Big/risky change: review packet attached; visibility only, no approval gate (D-007)"
  },
  {
   "name": "vault-sync",

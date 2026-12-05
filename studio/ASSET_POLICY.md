@@ -33,7 +33,7 @@ Hard limits enforced by `python dev/studio/checks.py large` (pre-commit and CI):
 
 ## Git LFS
 
-Not now. LFS would add bandwidth/storage quotas (paid beyond the free tier), Obsidian mobile Git can't fetch LFS files (phone access would break), and nothing in the repo needs it. Revisit (owner approval; may cost money) when the game needs **versioned** binaries in git that are individually over ~20 MB or together over ~300 MB.
+Not now. LFS would add bandwidth/storage quotas (paid beyond the free tier), Obsidian mobile Git can't fetch LFS files (phone access would break), and nothing in the repo needs it. Revisit (either admin; may cost money, so the human developer confirms) when the game needs **versioned** binaries in git that are individually over ~20 MB or together over ~300 MB.
 
 ## When to split repositories
 
@@ -44,4 +44,4 @@ Not now. LFS would add bandwidth/storage quotas (paid beyond the free tier), Obs
 | Art sources need versioning (over ~1 GB) | Asset repo with LFS, or a shared drive with a manifest in the game repo |
 | Several games with different collaborators | One repo per game; shared tooling as a template or submodule |
 
-Splitting keeps history (`git subtree split`) and needs the owner's approval. It isn't needed yet.
+Splitting keeps history (`git subtree split`) and is decided by either admin. It isn't needed yet.

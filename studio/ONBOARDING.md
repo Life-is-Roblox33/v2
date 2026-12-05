@@ -7,7 +7,7 @@ tags: [studio, onboarding, setup, windows]
 
 One script sets up a developer PC and is safe to rerun: `setup/onboard.ps1`. It checks everything, repairs what's missing, asks before every install or download, never needs administrator rights (winget may show its own prompt, which you may refuse), and never touches uncommitted work.
 
-## Before you start (owner)
+## Before you start (an admin)
 
 1. Give the new developer access to the repository with **their own GitHub account** (organization member or repo collaborator with the Write role). Never share a login or token.
 2. Create an onboarding issue for them (`studio.py new "Onboard <login>" --area infra --type infra`).
@@ -31,12 +31,12 @@ After the commands above, open Claude Code **in `~\GitHub\v2-vault`**, signed in
 
 ```text
 I'm a developer in this studio (my GitHub login: <your-github-login>). Set this PC up so you work exactly like the
-owner's Claude, then prove it. Follow CLAUDE.md, studio/ONBOARDING.md and studio/MEDIA_LEARNING.md. Report only what
+other developer's Claude (we are equal admins: studio/DECISIONS.md D-007), then prove it. Follow CLAUDE.md, studio/ONBOARDING.md and studio/MEDIA_LEARNING.md. Report only what
 actually ran; mark anything simulated as simulated. Never ask for or store passwords, tokens or cookies: I sign in
 myself in my browser.
 1. /studio-start. Confirm `gh api user --jq .login` is my login and origin is Life-is-Roblox33/v2.
 2. If onboarding says studio-intel has "no access yet": stop and tell me to accept the GitHub invitation to
-   Life-is-Roblox33/studio-intel (the owner sends it), then continue.
+   Life-is-Roblox33/studio-intel (an admin sends it), then continue.
 3. Run /media-setup. It runs onboard.ps1 -Install: git guard hooks, V2_REPO, the LihFolk plugin from this clone
    (skills, commands, agents, hooks), Pillow, FFmpeg, STUDIO_DEVELOPER, the local media intake, the private
    studio-intel clone, the Obsidian link and the hourly fast-forward-only pull. Show me the report; fix every
@@ -47,7 +47,7 @@ myself in my browser.
    studio-intel notes appear in `files` and `search` and as backlinks of public notes.
 5. Post .studio-local/onboarding-report.md on my onboarding issue (#4).
 6. Tell me to restart Claude Code. After the restart, run the live tests in studio/MEDIA_LEARNING.md ("Live tests",
-   rows 1 to 4 here, row 5 on my phone, row 6 with the owner) and write
+   rows 1 to 4 here, row 5 on my phone, row 6 with the other developer) and write
    studio/handoffs/<date>-<my-login>-media-setup.md.
 ```
 

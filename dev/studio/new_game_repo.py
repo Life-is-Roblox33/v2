@@ -10,7 +10,7 @@
          tooling (dev/, setup/, .claude commands, toolchain configs, studio docs), a fresh PROJECT_STATE, DECISIONS
          and ownership map, labels, THIRD_PARTY.md, CODEOWNERS and a minimal CI workflow. Then runs checks.py all
          inside it. This repository is only read (a temporary clone does the history export).
---publish (owner only, after approval) creates <org>/<name> as a PRIVATE, non-fork repository with the GitHub CLI
+--publish (either admin; the human developer confirms first) creates <org>/<name> as a PRIVATE, non-fork repository with the GitHub CLI
          and pushes main. It never changes the visibility of an existing repository.
 --with-research  also copies research/Roblox Game Research (competitor analysis belongs in the private repo).
 """
@@ -29,7 +29,8 @@ TOOLING = ["dev/lint", "dev/rbxtest", "dev/review", "dev/studio", "dev/git-hooks
            ".claude/commands/studio-end.md", ".github/ISSUE_TEMPLATE", ".github/PULL_REQUEST_TEMPLATE.md",
            "studio/README.md", "studio/WORKFLOW.md", "studio/ONBOARDING.md", "studio/OWNERSHIP.md", "studio/ASSET_POLICY.md",
            "studio/STUDIO_COLLAB.md", "studio/OBSIDIAN_SYNC.md", "studio/SECURITY.md", "studio/INTEGRATION_TEST.md",
-           "studio/PRIVATE_REPO_ARCHITECTURE.md", "studio/MEDIA_LEARNING.md", "studio/claude-ai-project-instructions.md",
+           "studio/PRIVATE_REPO_ARCHITECTURE.md", "studio/MEDIA_LEARNING.md", "studio/MODELING_GUIDELINES.md",
+           "studio/claude-ai-project-instructions.md",
            "studio/external-skills.json", "studio/handoffs/README.md",
            "studio/handoffs/_template.md"]
 SKIP_NAMES = {"__pycache__", ".cache", "baseline.json"}
@@ -59,7 +60,7 @@ def write(out, rel, text):
 
 def ownership(game, repo, research):
     src = json.loads((ROOT / "studio" / "ownership.json").read_text(encoding="utf-8"))
-    lead = next((d for d, v in src["developers"].items() if v.get("role") == "owner"), None)
+    lead = next((d for d, v in src["developers"].items() if v.get("role") in ("admin", "owner")), None)
     areas = [
         {"id": f"game-{game}-shared", "paths": [f"games/{game}/src/shared/**"], "lead": lead, "shared": True,
          "note": "Modules both server and client require: coordinate before changing"},
@@ -67,13 +68,13 @@ def ownership(game, repo, research):
         {"id": "test-harness", "paths": ["dev/rbxtest/**", ".claude/commands/rbx-test.md"], "lead": lead, "shared": True},
         {"id": "infra", "paths": [".github/**", "dev/**", "setup/**", ".claude/**", "CLAUDE.md", "AGENTS.md", "rokit.toml",
                                   "selene.toml", "stylua.toml", ".gitignore", ".gitattributes", "studio/ownership.json"],
-         "lead": lead, "shared": True, "review": "owner"},
+         "lead": lead, "shared": True},
         {"id": "studio-knowledge", "paths": ["studio/**", "learning/**", "reviews/**"], "lead": None, "shared": True},
-        {"id": "repo-docs", "paths": ["README.md", "THIRD_PARTY.md"], "lead": lead, "shared": True, "review": "owner"},
+        {"id": "repo-docs", "paths": ["README.md", "THIRD_PARTY.md"], "lead": lead, "shared": True},
     ]
     if research:
         areas.insert(5, {"id": "research", "paths": ["research/**"], "lead": None, "shared": True})
-    return {"_doc": src["_doc"], "repo": repo, "developers": src["developers"], "areas": areas,
+    return {"_doc": src["_doc"], "repo": repo, "_doc_developers": src.get("_doc_developers", ""), "developers": src["developers"], "areas": areas,
             "knowledge_paths": {"_doc": src["knowledge_paths"]["_doc"],
                                 "include": ["learning/**/*.md"] + (["research/**/*.md", "research/**/*.png", "research/**/*.jpg",
                                                                     "research/**/*.webp", "research/**/*.json"] if research else []),
@@ -193,9 +194,10 @@ def build(a, out, repo):
     own = ownership(a.game, repo, a.with_research)
     write(out, "studio/ownership.json", json.dumps(own, indent=2) + "\n")
     write(out, ".github/labels.json", json.dumps(labels(own), indent=1) + "\n")
-    lead = next((d for d, v in own["developers"].items() if v.get("role") == "owner"), "owner")
-    write(out, ".github/CODEOWNERS", "# Infra and agent instructions need the owner's review (enforced only with branch protection).\n" +
-          "".join(f"/{p:<22} @{lead}\n" for p in [".github/", "dev/", "setup/", ".claude/", "CLAUDE.md", "AGENTS.md", "studio/ownership.json"]))
+    lead = next((d for d, v in own["developers"].items() if v.get("role") in ("admin", "owner")), "owner")
+    admins = " ".join(f"@{d}" for d, v in own["developers"].items() if v.get("role") in ("admin", "owner")) or "@owner"
+    write(out, ".github/CODEOWNERS", "# Review routing for visibility only: either admin may change and merge these (v2 DECISIONS D-007).\n" +
+          "".join(f"/{p:<22} {admins}\n" for p in [".github/", "dev/", "setup/", ".claude/", "CLAUDE.md", "AGENTS.md", "studio/ownership.json"]))
     write(out, ".github/workflows/ci.yml", ci_workflow())
     settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
     hooks = settings["hooks"]
@@ -209,7 +211,7 @@ def build(a, out, repo):
           f"**Last updated:** {today} by new_game_repo.py (scaffold)\n\n| Item | State | Evidence |\n|---|---|---|\n"
           f"| Repository | `{repo}`, private (once published) | dev/studio/new_game_repo.py |\n"
           f"| Source | `games/{a.game}` with history from `{repo_src()}`@{git(ROOT, 'rev-parse', '--short', 'HEAD')} | git log |\n"
-          "| Branch protection | Needs GitHub Team on private repos (owner decision) | studio/PRIVATE_REPO_ARCHITECTURE.md |\n")
+          "| Branch protection | Needs GitHub Team on private repos (admin decision; D-007 rules apply as written policy until then) | studio/PRIVATE_REPO_ARCHITECTURE.md |\n")
     write(out, "studio/DECISIONS.md", "---\ntitle: Decisions\ntags: [studio, decisions]\n---\n\n# Decisions\n\n"
           "Append-only, newest at the bottom (format as in the v2 repo).\n\n"
           f"## D-001: Commercial game in its own private repository\n- Date / by: {today}, {lead} (+ Claude)\n- Status: Accepted\n"

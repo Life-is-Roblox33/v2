@@ -92,6 +92,6 @@ body:
   - type: dropdown
     id: approval
     attributes:
-      label: Needs owner approval?
-      description: Architecture, security, destructive, permission, paid-service or publishing changes. Also add the needs-owner-approval label.
+      label: High impact?
+      description: Architecture, security-control, destructive, permission, paid-service or publishing changes. Add the high-impact label and attach a review packet (visibility only; no approval gate).
       options: ["No", "Yes"]

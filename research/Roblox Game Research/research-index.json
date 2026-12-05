@@ -174,6 +174,17 @@
    ],
    "influence": "Fish Can (private notes, djacheta video) showed that a 3-gesture opening with a hidden fish keeps a can clicker from feeling like a generic simulator; the craft notes add layered, weight-scaled feedback for every tap; Fish It adds silhouettes in the index. Rebuilt for 3D and mobile in `games/can-game/CONCEPT.md` \u00a72a.",
    "status": "decided"
+  },
+  {
+   "date": "2026-12-04",
+   "project": "can-game",
+   "feature": "Character modeling standard: Grumpy Sardine is the quality and art-style benchmark; staged build with approval per stage, stepped-block construction, five-view 1600 px QC (`studio/MODELING_GUIDELINES.md`)",
+   "refs": [
+    "What Craft Looks Like on Roblox - Lessons from Top Studios",
+    "Visual Playbook"
+   ],
+   "influence": "Craft notes: one owner of style keeps a roster coherent, one base shape with one trait each, detail where the camera looks; Visual Playbook: check every asset in Studio. The rules themselves come from djacheta's approvals on the sardine.",
+   "status": "decided"
   }
  ],
  "unsorted": [],

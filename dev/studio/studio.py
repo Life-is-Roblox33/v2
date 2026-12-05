@@ -368,16 +368,19 @@ CONFIRM_DELAY_S = float(os.environ.get("STUDIO_CLAIM_CONFIRM_S", "4"))
 CLAIM_RE = re.compile(r"<!-- studio-(claim|release):([A-Za-z0-9-]+) -->")
 
 
+ADMIN_ROLES = ("admin", "owner")  # D-007: both developers are equal admins; "owner" kept for older ownership maps
+
+
 def load_developers():
     return checks.load_ownership()["developers"]
 
 
 def claim_holder(n):
     """Who holds issue n according to its comment stream. Comments are ordered by id (GitHub ids only grow), so
-    every developer computes the same answer. Only studio developers count, and only for themselves (the owner may
+    every developer computes the same answer. Only studio developers count, and only for themselves (an admin may
     also release for someone): anyone can comment on a public repo, so markers alone prove nothing."""
     devs = load_developers()
-    owners = {d for d, v in devs.items() if v.get("role") == "owner"}
+    owners = {d for d, v in devs.items() if v.get("role") in ADMIN_ROLES}
     holder = None
     for c in sorted(gh_pages(f"repos/{repo()}/issues/{n}/comments"), key=lambda c: c["id"]):
         author = (c.get("user") or {}).get("login")
@@ -449,14 +452,14 @@ def cmd_claim(argv):
 
 
 def cmd_release(argv):
-    """Give a task back (status:ready, no assignee). The owner may release an abandoned task: --for <login>."""
+    """Give a task back (status:ready, no assignee). An admin may release an abandoned task: --for <login>."""
     if not argv:
         raise SystemExit("usage: studio.py release <issue> [--for <login>] [--note ...]")
     n = int(argv[0].lstrip("#"))
     login = me()
     target = argv[argv.index("--for") + 1] if "--for" in argv else login
-    if target != login and load_developers().get(login, {}).get("role") != "owner":
-        raise SystemExit("refused: only the owner can release someone else's task")
+    if target != login and load_developers().get(login, {}).get("role") not in ADMIN_ROLES:
+        raise SystemExit("refused: only an admin can release someone else's task")
     holder = claim_holder(n)
     issue = gh(f"repos/{repo()}/issues/{n}")
     assignees = [a["login"] for a in issue.get("assignees", [])]
