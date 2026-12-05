@@ -41,3 +41,29 @@ Finish the Grumpy Sardine geometry (fins, then tail) part by part with djacheta'
 - Clean up `C:\assets\` on djacheta's PC: stray renders from a run with relative paths (a safety check blocked deleting it).
 - Still uncommitted and not part of this work: `studio/SKILLS.md` (whitespace) and the grow-a-monster test reports.
 - `git remote` still points to `djacheta/v22`; studio-intel is still unpushed until the re-invite to Life-is-Roblox33.
+
+## Stage 7 (same session, later): rig prep, animation, grading
+All in the pipeline (`assets/animals/GrumpySardine/`), each step approved by djacheta; decisions in the pipeline's `Decisions.md`.
+- **Size** 3 studs nose to tail (`animals.json` `size`; the installer scales, the 0.25 grid stays).
+- **`rig_prep.py`** builds the final `spec.json` from the read-only `BENCHMARK/spec.json`. The visible model is unchanged (asserted):
+  - Hidden 1-cell joint overlap: Tail1 12 cells, Tail2 2. The tail slit at a 25–35° sweep went from about 1 cell to 0–0.12.
+  - Mouth interior, hidden at rest: Fin Slate roof and floor, a 4×2 Gum Pink tongue.
+  - Jaw hinge moved to the jaw's lowest back corner `[0, 1, 5]`. The old high hinge swung the chin into the belly; the new one is clean to 18° and opens wider.
+- **Measured motion budget:**
+  - Tail1 up to 35° and Tail2's own sweep up to 25°.
+  - Dorsal lean up to 45°, but sideways sway only about 5°.
+  - Fins: tip back 25° and forward 5°, fold down 15° and wave up 25°.
+  - Head still (the Body turns); jaw up to 18°.
+- **`biomes/Cannery/animals.json`** (rig "flyer", Rare, size 3). World "Can Game" is a working name (pipeline `Open Questions.md`); `fx` is empty until the VFX stage.
+- **`anims.py`** is the pipeline's first fish template (six clips). The full `finish.py` gate passes (FINISH OK).
+- **Blind grading** (3 Sonnet raters):
+  - Round 1: model 8.33 and animation 6.0 ("too subtle").
+  - Round 2 (animation only, v2: held Idle poses, asymmetric fin strokes, wind-ups and settles): animation **8.67 PASS**.
+  - djacheta accepted the model's 8.33 as is.
+- `studio_render.py` now has `--pose` for posed previews.
+- Backups: `stage7_base_APPROVED`, `anim_v1_APPROVED`, `anim_v2_APPROVED` (with both review rounds).
+
+### Next
+1. VFX stage: design the signature effect (`fx` in `animals.json`), graded from Studio snapshots.
+2. Upload as Restricted assets (needs djacheta's confirmation in chat), then install into Studio (pipeline `09 Roblox`).
+3. Rename the working world name once the game is named.
