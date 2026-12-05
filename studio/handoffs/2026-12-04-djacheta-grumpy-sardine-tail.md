@@ -9,6 +9,31 @@ branch: task/voxel-pet-process
 
 Follows `2026-12-04-djacheta-grumpy-sardine-fins.md`. The whole process is now the studio standard: `studio/MODELING_GUIDELINES.md`.
 
+## For username34577: continue from here
+djacheta ran out of usage for today and asked for this section so you can pick up. In order:
+
+1. **Review and merge [PR #25](https://github.com/Life-is-Roblox33/v2/pull/25)** (`task/voxel-pet-process`, labelled `needs-owner-approval`, mergeable, no conflicts).
+   - v2's `main` had never received djacheta's work. This PR carries all of it:
+     - djacheta's fork PRs #1–#8: Roblox Research Library and its ownership areas, CLAUDE.md pointer, can game concept and opening flow, Arsenists and LifeisRoblox, research and tools notes;
+     - this session: `studio/MODELING_GUIDELINES.md` (Grumpy Sardine benchmark), a new *Character modeling* section in `CLAUDE.md`, the Reference Log row and the three Grumpy Sardine handoffs.
+   - Owner-review parts: the two `CLAUDE.md` changes, `studio/ownership.json`, and the new game folders.
+   - Checks on this branch: `checks.py all` OK except `skills`, which comes from an uncommitted `studio/SKILLS.md` reformat on djacheta's PC that isn't in the PR. Lint `new 0`.
+2. **Approval rules.** djacheta says you're relaxing the owner-approval requirement.
+   - Nothing in the repo shows it yet:
+     - no change to `CLAUDE.md`, `studio/WORKFLOW.md` (rule 11), `studio/ownership.json` or `.github/CODEOWNERS`;
+     - v2's `main` has no branch protection or rulesets, and never had.
+   - Claude sessions follow the written rules, so please record the new rule in those files (or at least a comment).
+   - Options discussed:
+     - djacheta merges their own-lead areas (can game, Arsenists, LifeisRoblox, Research Library) once checks pass;
+     - give djacheta `can_approve` categories in `ownership.json`;
+     - let research and notes PRs go straight to `main`;
+     - keep owner-area changes in small separate PRs.
+3. **Remotes on djacheta's PC** now point `origin` at `Life-is-Roblox33/v2` and `fork` at `djacheta/v22`. djacheta has write/admin access to v2 again (re-invite done). The private studio-intel push can be retried from their PC (`upload_batch.py intel sync`).
+
+**What you can't continue from your PC:** the Grumpy Sardine work lives in djacheta's local Voxel Animal Pipeline (not a git repo; see the Stage 7 section below). Its next steps (signature effect/VFX, Restricted upload, Studio install) need djacheta's PC and their confirmation before any upload.
+
+**Not committed on djacheta's PC** (not part of this work): a `/debate` verdict row in `research/Roblox Game Research/Reference Log.md` from another session, the `studio/SKILLS.md` reformat, and the grow-a-monster test reports.
+
 ## Task
 Finish the Grumpy Sardine geometry (fins, then tail) part by part with djacheta's approval, and write the process down for the next pets.
 
