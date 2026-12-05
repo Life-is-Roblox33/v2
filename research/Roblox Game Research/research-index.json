@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-21",
+ "generated": "2026-12-04",
  "games": [
   {
    "game": "Fish It",
@@ -161,6 +161,19 @@
    ],
    "influence": "The design cites the steal/collect trend. Its counterplay rules (Sun Overload, 1 s no-catch after a throw) match the teardowns' \"visible timer + counterplay\" advice; that link is inferred, not stated in the doc. *(backfilled: `games/snatch-the-sun/DESIGN.md`, `research/Top Roblox Games - Nov 2026.md`)*",
    "status": "proposed"
+  },
+  {
+   "date": "2026-12-04",
+   "project": "can-game",
+   "feature": "Opening as a hands-on scene: crack the seal (tap), peel the lid (drag) over a silhouette, reveal with rarity, weight PB and a joke line, toss to sell; odds with ??? on every can",
+   "refs": [
+    "Fish Can",
+    "What Craft Looks Like on Roblox - Lessons from Top Studios",
+    "Teardown - Tap Simulator REBORN",
+    "Teardown - Fish It"
+   ],
+   "influence": "Fish Can (private notes, djacheta video) showed that a 3-gesture opening with a hidden fish keeps a can clicker from feeling like a generic simulator; the craft notes add layered, weight-scaled feedback for every tap; Fish It adds silhouettes in the index. Rebuilt for 3D and mobile in `games/can-game/CONCEPT.md` \u00a72a.",
+   "status": "decided"
   }
  ],
  "unsorted": [],
