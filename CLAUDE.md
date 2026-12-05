@@ -34,6 +34,12 @@ This repo is shared by `username34577` (owner) and `djacheta`, each with their o
 - End of a work session: log verified lessons with the `session-learning` skill (`learning/`) and write a handoff (`studio/handoffs/`).
 - New game: style spec first (`game-style-spec`); before ads or launch: `first-60-seconds-review`.
 
+## Character modeling (Grumpy Sardine benchmark)
+
+- **Before creating, changing or reviewing any character model, read `studio/MODELING_GUIDELINES.md` in full and follow it.** The approved Grumpy Sardine (2026-12-04) is the permanent quality and art-style benchmark: match its craft, never copy its anatomy or proportions onto other characters; each model stays faithful to its own concept art.
+- Work in stages (concept analysis, face, body, appendages, details, full review, rig prep) with djacheta's approval before each next stage. Back up every approved stage and never modify approved geometry without djacheta's permission.
+- Every review round: change only what was asked, run the pipeline gate, render front, side, rear, top and 3/4 at 1600 px with the same renderer, compare against the sheet, and check the renders yourself before showing them.
+
 ## Game research (consult before major decisions)
 
 - **Roblox Research Library** (`Roblox Research Library/00 - Master Index.md`): curated, verified GitHub repos and YouTube resources plus distilled principles (design, loops, retention, UI/UX, monetization, game feel) that point into the vault. Check it before design or build decisions and cite the sections used.

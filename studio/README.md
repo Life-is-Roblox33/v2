@@ -23,6 +23,7 @@ Two developers (`username34577`, owner; `djacheta`), each with their own Windows
 | Session handoffs | [handoffs/](handoffs/README.md) | One file per session, never edit someone else's |
 | Review packets for major changes | `reviews/` | Existing `agent-work-review` skill |
 | Game docs (design, testing, changelog) | `games/<game>/` | Per game |
+| Character modeling standard (art direction, stages, approvals, QC; Grumpy Sardine benchmark) | [MODELING_GUIDELINES](MODELING_GUIDELINES.md) | Read before any character model (`CLAUDE.md`) |
 | Roblox engineering knowledge | `LihFolk Vault V2/` via `AGENTS.md` search | Existing |
 | Git and task workflow | [WORKFLOW](WORKFLOW.md) | |
 | New developer setup | [ONBOARDING](ONBOARDING.md) | `setup/onboard.ps1` |
