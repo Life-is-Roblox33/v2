@@ -44,12 +44,12 @@ Two developers: timestamped reports never collide. `latest-<suite>.json` can con
 - Change Roblox account, group or experience permissions, roles or collaborators.
 - Upload assets under someone else's account.
 
-These are owner actions, done by hand.
+These are done by hand by a developer (either admin), never by an agent.
 
-## Roblox Community ownership and permissions (recommendation, owner decides)
+## Roblox Community ownership and permissions (recommendation, either admin decides)
 
 1. Own commercial experiences in a **Roblox Community (group)**, not a personal account, so revenue, assets and permissions aren't tied to one person. The owner stays group Owner.
-2. Roles: `Owner` (username34577), `Developer` (djacheta): edit access to **test/dev places only**, plus asset upload under the group if needed. Production edit and publish rights stay with the owner (Studio: Game Settings → Permissions; Creator Hub → Collaborators).
-3. Keep one **production** place and one **staging** place per experience; publish to staging first, test there, then the owner publishes to production.
+2. Roles: `Owner` (username34577) holds the group; both developers are equal studio admins (D-007), so both should get production edit and publish rights (Studio: Game Settings → Permissions; Creator Hub → Collaborators). This is a Roblox setting: change it by hand; the repo can't.
+3. Keep one **production** place and one **staging** place per experience; publish to staging first, test there, then a developer publishes to production by hand.
 4. Upload shared assets (meshes, images, audio, animations) to the **group** so both developers' places can use them and IDs stay valid if someone leaves.
 5. 2-step verification on both Roblox accounts. Never share Roblox passwords or `.ROBLOSECURITY` cookies; Open Cloud API keys, if ever used, are per developer, scoped to one experience, and stored outside the repo ([SECURITY](SECURITY.md)).

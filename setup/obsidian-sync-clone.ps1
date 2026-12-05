@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File setup\obsidian-sync-clone.ps1           # dry run: prints the plan, changes nothing
 #   powershell -ExecutionPolicy Bypass -File setup\obsidian-sync-clone.ps1 -Apply    # does it
 #
-# Needs the owner's approval first (DECISIONS D-006). Deletes nothing, moves nothing: it creates a NEW folder
+# Either admin decides (DECISIONS D-006, D-007). Deletes nothing, moves nothing: it creates a NEW folder
 # next to your dev clone, copies your Obsidian settings (root .obsidian folder, which holds Obsidian Git's
 # settings) into it, and installs the guard hooks. You then open the new folder as a vault in Obsidian; the old
 # vault stays in Obsidian's list until you remove it. Phone sync is unchanged (it syncs main on GitHub).
@@ -35,7 +35,7 @@ $steps = @(
 )
 $i = 1; foreach ($s in $steps) { Write-Host ("  {0}. {1}" -f $i, $s); $i++ }
 
-if (-not $Apply) { Write-Host "`nDry run: nothing changed. Rerun with -Apply after the owner approves." -ForegroundColor Yellow; exit 0 }
+if (-not $Apply) { Write-Host "`nDry run: nothing changed. Rerun with -Apply when you decide to." -ForegroundColor Yellow; exit 0 }
 if (-not (Test-Path (Join-Path $DevRepo ".git"))) { Write-Host "Not a git clone: $DevRepo" -ForegroundColor Red; exit 1 }
 if (Test-Path $Target) { Write-Host "Target already exists, leaving it alone: $Target" -ForegroundColor Red; exit 1 }
 $answer = Read-Host "Create $Target now? [y/N]"

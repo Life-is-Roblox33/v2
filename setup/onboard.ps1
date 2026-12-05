@@ -448,12 +448,12 @@ if ($py -and (Test-Path (Join-Path $RepoPath "research\Roblox Game Research\_too
     if ($env:STUDIO_INTEL) { $intel = $env:STUDIO_INTEL }
     if (-not $CheckOnly) { $null = & $py @pyArgs $mi init 2>&1; Add-Result "Local media intake" "OK" "~\Roblox Media Intake (outside git, private)" }
     if (Test-Path (Join-Path $intel ".git")) { Add-Result "studio-intel clone" "OK" $intel }
-    elseif (Confirm-Step "Clone the PRIVATE studio-intel repository into $intel (needs access from the owner)?") {
+    elseif (Confirm-Step "Clone the PRIVATE studio-intel repository into $intel (needs access from an admin)?") {
         $null = & $py @pyArgs $ub intel init 2>&1
         $remote = $null
         if (Test-Path (Join-Path $intel ".git")) { $remote = (& $git -C $intel remote get-url origin 2>$null) }
         if ($remote) { Add-Result "studio-intel clone" "FIXED" "cloned to $intel" }
-        else { Add-Result "studio-intel clone" "WARN" "no access yet: created a local-only folder" "Ask the owner to add you to Life-is-Roblox33/studio-intel (Write), accept the invitation, then rerun (intel init attaches the existing folder; local notes are kept)" }
+        else { Add-Result "studio-intel clone" "WARN" "no access yet: created a local-only folder" "Ask an admin (username34577 or djacheta) to add you to Life-is-Roblox33/studio-intel (Write), accept the invitation, then rerun (intel init attaches the existing folder; local notes are kept)" }
     } else { Add-Result "studio-intel clone" "MISSING" "private research is not available on this PC" "Rerun with -Install (needs access to Life-is-Roblox33/studio-intel)" }
     $link = Join-Path $RepoPath "studio-intel"
     if (Test-Path $link) { Add-Result "Obsidian: studio-intel link" "OK" "private notes appear in the v2 vault graph (git-ignored)" }
@@ -516,7 +516,7 @@ if (-not $SkipTests -and $py -and (Test-Path (Join-Path $RepoPath "dev\studio\ch
         if ($gh -and $login) {
             $null = & $py dev/studio/studio.py tasks 2>&1
             if ($LASTEXITCODE -eq 0) { Add-Result "GitHub task board" "OK" "studio.py tasks can read issues as $login" }
-            else { Add-Result "GitHub task board" "FAIL" "studio.py tasks failed" "Ask the owner for repository access (Write role) for $login" }
+            else { Add-Result "GitHub task board" "FAIL" "studio.py tasks failed" "Ask an admin (username34577 or djacheta) for repository access (Write role) for $login" }
         }
     } finally { Remove-Item Env:RESEARCH_HOOK -ErrorAction SilentlyContinue; Pop-Location }
 }

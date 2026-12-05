@@ -5,7 +5,7 @@ tags: [studio, architecture, security, licensing, proposal]
 
 # Private repository architecture for the commercial game (Proposed, owner decision D-005)
 
-**Status: recommendation only. Nothing here has been created or changed.** Creating repositories, changing plans or visibility, and moving code all need the owner's approval.
+**Status: recommendation only. Nothing here has been created or changed.** Either admin (username34577 or djacheta, D-007) may create repositories and move code; plan (paid) and visibility changes need a yes from the human developer doing it.
 
 ## Why
 

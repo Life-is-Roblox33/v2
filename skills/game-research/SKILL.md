@@ -30,7 +30,7 @@ Runs **without being asked** whenever Roblox-related screenshots or videos arriv
 6. Finish: `tiktok_index.py`, `test_upload_batch.py`, `upload_batch.py audit`, `checks.py all`, and vault `build_index.py` if a vault note changed. Commit, push the session branch, open or update one research PR (that is how the other developer's Claude receives it: merged to `main`, pulled by `/studio-start`, announced by the session hook). Handoff for originals that should go into the local intake.
 7. **Reply in at most 6 lines**, only what actually happened:
    `Research processed.` / `Game: <name or unknown>` / `New discoveries: <n>` / `Duplicates: <n exact, n similar>` / `Knowledge: updated <notes> | staged privately | awaiting review` / `Shared status: PR <link> (pending review) | private, this PC only | synchronized`. Detailed analysis only when asked; more lines only if something needs the developer (privacy, a failed check, a decision).
-8. Unverified creator claims never go into a production skill. Propose a skill change in the note; edit `skills/` only for Verified findings, through a PR the owner approves.
+8. Unverified creator claims never go into a production skill. Propose a skill change in the note; edit `skills/` only for Verified findings, through a validated PR (either developer may merge it).
 
 ## C. Rules
 - Before a design decision, the session hook lists research either developer added in the last 7 days (`upload_batch.py recent`): read the relevant notes first, never redo them.

@@ -4,10 +4,10 @@ Follow AGENTS.md for Roblox work in this repo.
 
 ## Studio: two developers, one repo (read first)
 
-This repo is shared by `username34577` (owner) and `djacheta`, each with their own PC, GitHub and Claude account. Hub: `studio/README.md`. Current state: `studio/PROJECT_STATE.md`.
+This repo is shared by `username34577` and `djacheta`, **equal studio administrators** (owner decision 2026-12-04, `studio/DECISIONS.md` D-007), each with their own PC, GitHub and Claude account. Neither developer, nor either Claude account, needs the other's approval for development or infrastructure changes. Hub: `studio/README.md`. Current state: `studio/PROJECT_STATE.md`.
 
 - **START** every session with `/studio-start` (or `python dev/studio/studio.py start`): identity, local changes, fetch, state, tasks, conflicts, task branch. **END** with `/studio-end`: validate, lessons, task status, handoff, commit, push, PR.
-- Tasks are GitHub Issues; the assignee + `status:*` label is the lock. Claim before working (`studio.py claim <n>`); never take a task assigned to someone else. Shared areas (`studio/ownership.json`, `shared: true`) need agreement with the other developer first.
+- Tasks are GitHub Issues; the assignee + `status:*` label is the lock. Claim before working (`studio.py claim <n>`); never take a task assigned to someone else. Before changing an interface in a shared area (`studio/ownership.json`, `shared: true`), comment on the other developer's active task in that area so work doesn't collide (a heads-up, not an approval).
 - Write only verified knowledge into shared memory (PROJECT_STATE, DECISIONS, SYMPTOMS, CLAUDE.md); label the rest Unverified.
 
 ## Git workflow (multi-developer; replaces the old "commit to main" rule)
@@ -16,10 +16,10 @@ This repo is shared by `username34577` (owner) and `djacheta`, each with their o
 - `git fetch origin --prune` and `git status` before starting, switching or integrating. Never overwrite, stash, reset or clean someone else's uncommitted work.
 - Keep the task branch current with `git merge origin/main`. Never force-push, never rewrite pushed history, never resolve an ambiguous conflict automatically: stop and ask.
 - Commit with explicit paths and short messages saying what changed, under the developer's own git identity.
-- After validation passes, routine commits and pushes to your own task branch need no further approval. Opening or updating the PR for the task is part of `/studio-end`.
-- The owner must approve (in the PR or in chat) before merging: architecture, security, destructive, permission, paid-service or publishing changes. Label those `needs-owner-approval`.
+- After validation passes, commits, pushes and merging your own PR need no approval from the other developer, for any area (games, infra, CI, hooks, skills, knowledge). Opening the PR and merging it are part of `/studio-end`: merge with `gh pr merge <n> --auto --merge` once the validation in `studio/WORKFLOW.md` passes (auto-merge waits for required CI when it is configured).
+- Label high-impact PRs `high-impact` (architecture, security controls, destructive, permission, paid-service or publishing changes) and attach a review packet; it is for visibility, not a gate. Paid services, Roblox production publishing and anything that deletes shared data still need a yes from the human developer running the session.
 - Notes-only Obsidian Git commits may still go straight to `main` (the guard hooks in `dev/git-hooks/` allow notes paths only); see `studio/OBSIDIAN_SYNC.md`.
-- Don't bypass protections (`--no-verify`, `STUDIO_GUARD=off`) without the owner's explicit OK.
+- Don't bypass protections (`--no-verify`, `STUDIO_GUARD=off`) without an explicit OK from the human developer running the session, and never to force-push, rewrite shared history, delete `main` or overwrite the other developer's branch.
 
 ## Automated Studio tests (rbxtest)
 

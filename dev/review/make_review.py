@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a review packet for agent work before the owner approves it: what changed, the evidence
+"""Build a review packet for agent work before it is merged: what changed, the evidence
 (lint, compile, tests, screenshots) and the risks, as one Markdown file in reviews/.
 
     python dev/review/make_review.py --title "Shop UI pass" [--base origin/main] [--shot path.png ...]

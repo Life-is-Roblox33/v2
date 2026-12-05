@@ -164,7 +164,7 @@ def main():
         ok = False
     except SystemExit:
         ok = True
-    check("a non-holder can't release someone else's task without --for (owner only)", ok and fake.issue["assignees"] == [{"login": "bob"}])
+    check("a non-holder can't release someone else's task without --for", ok and fake.issue["assignees"] == [{"login": "bob"}])
     with contextlib.redirect_stdout(io.StringIO()):
         studio.cmd_release(["7", "--for", "bob"])
     check("the owner can release an abandoned task with --for", fake.issue["assignees"] == [])
@@ -176,7 +176,15 @@ def main():
             out["r"] = "done"
         except SystemExit as e:
             out["r"] = str(e)
-    check("a developer can't use --for (owner only)", out["r"] != "done")
+    check("a non-admin developer can't use --for", out["r"] != "done")
+
+    # D-007: both studio developers are role "admin"; an admin may release a task for the other.
+    studio.load_developers = lambda: {"alice": {"role": "admin"}, "bob": {"role": "admin"}}
+    claim_as(who, "alice", {})
+    who.login = "bob"
+    with contextlib.redirect_stdout(io.StringIO()):
+        studio.cmd_release(["7", "--for", "alice"])
+    check("an admin can release the other admin's abandoned task with --for", fake.issue["assignees"] == [] and studio.claim_holder(7) is None)
 
     fails = results.count(False)
     print(f"\n{len(results) - fails}/{len(results)} passed", file=sys.__stderr__)

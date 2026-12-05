@@ -25,7 +25,7 @@ With two developers and task branches, the risks are: notes sync pushes half-fin
 What you'll see: if code is dirty in the clone Obsidian syncs while it's on `main`, the 10-minute backup fails with a `studio-guard` message instead of pushing the code. Move that code to a task branch (`python dev/studio/studio.py branch <issue>`).
 Hooks don't run on the phone (isomorphic-git), so the phone can still push anything; in practice the phone only edits notes. GitHub branch protection (D-004) is the server-side backstop.
 
-**Phase 2 (recommended, needs owner approval): give Obsidian its own clone.**
+**Phase 2 (recommended, either admin decides): give Obsidian its own clone.**
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup\obsidian-sync-clone.ps1            # dry run: prints every step

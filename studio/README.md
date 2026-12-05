@@ -5,7 +5,7 @@ tags: [studio, index, workflow]
 
 # Studio hub (start here)
 
-Two developers (`username34577`, owner; `djacheta`), each with their own Windows PC, GitHub account and Claude account, work on one repo: `Life-is-Roblox33/v2`. This folder is the shared, versioned memory both Claude sessions read at the start and update at the end. It links to the existing systems instead of copying them.
+Two developers (`username34577` and `djacheta`, equal admins: DECISIONS D-007), each with their own Windows PC, GitHub account and Claude account, work on one repo: `Life-is-Roblox33/v2`. This folder is the shared, versioned memory both Claude sessions read at the start and update at the end. It links to the existing systems instead of copying them.
 
 ## Where shared knowledge lives
 
@@ -18,7 +18,7 @@ Two developers (`username34577`, owner; `djacheta`), each with their own Windows
 | Roblox symptom → cause → fix | `LihFolk Vault V2/SYMPTOMS.md` | Promoted verified lessons |
 | Known bugs | GitHub Issues labelled `type:bug` | Not a file: issues are the live list |
 | Tasks, who is doing what | GitHub Issues (`status:*`, `area:*`, assignee) | `python dev/studio/studio.py tasks` |
-| Who owns which subsystem | [OWNERSHIP](OWNERSHIP.md), `studio/ownership.json` | Shared areas need coordination |
+| Who owns which subsystem | [OWNERSHIP](OWNERSHIP.md), `studio/ownership.json` | Shared areas: tell the other developer first (heads-up, not approval) |
 | Skills, commands, agents | [SKILLS](SKILLS.md) | Generated; CI checks it |
 | Session handoffs | [handoffs/](handoffs/README.md) | One file per session, never edit someone else's |
 | Review packets for major changes | `reviews/` | Existing `agent-work-review` skill |
@@ -32,7 +32,7 @@ Two developers (`username34577`, owner; `djacheta`), each with their own Windows
 | Obsidian Git sync | [OBSIDIAN_SYNC](OBSIDIAN_SYNC.md) | |
 | Accounts, secrets, licences | [SECURITY](SECURITY.md) | |
 | Two-developer integration drill (milestone) | [INTEGRATION_TEST](INTEGRATION_TEST.md) | Run once both PCs are onboarded |
-| Private repo for the commercial game (proposal) | [PRIVATE_REPO_ARCHITECTURE](PRIVATE_REPO_ARCHITECTURE.md) | Owner decision |
+| Private repo for the commercial game (proposal) | [PRIVATE_REPO_ARCHITECTURE](PRIVATE_REPO_ARCHITECTURE.md) | Either admin decides |
 | Screenshots, recordings, phone media (private intake outside git) | `research/Roblox Game Research/Roblox Game Research.md` → *Local media intake* | Everything starts private; only `promote` publishes one public-safe image |
 | Attached screenshots and videos become shared research (environments, limits, setup) | [MEDIA_LEARNING](MEDIA_LEARNING.md) | Automatic; nothing private enters this repo |
 | Ordinary claude.ai chats (no repo access): research card instructions | [claude-ai-project-instructions](claude-ai-project-instructions.md) | Nothing is saved from those chats |
@@ -52,7 +52,7 @@ Two developers (`username34577`, owner; `djacheta`), each with their own Windows
 **DURING**
 1. Follow the vault and research rules in `CLAUDE.md` and `AGENTS.md` (vault search first; `--consult` before design decisions).
 2. Use the relevant skills ([SKILLS](SKILLS.md)).
-3. Before changing a shared area (`shared: true` in `ownership.json`), comment on the task and on the other developer's active task.
+3. Before changing a shared area (`shared: true` in `ownership.json`), comment on the task and on the other developer's active task (heads-up; no approval needed).
 4. Test as you go (Lune offline tests, lint, `/rbx-test`).
 5. Record decisions in [DECISIONS](DECISIONS.md) (and the research Reference Log for design choices).
 
@@ -63,7 +63,7 @@ Two developers (`username34577`, owner; `djacheta`), each with their own Windows
 4. Write a short handoff (`studio.py handoff`).
 5. Commit the validated changes on the task branch (`git add <paths>`; never `git add -A` blindly).
 6. Push the task branch (routine; no approval needed once checks pass).
-7. Open or update the pull request; mark `needs-owner-approval` when the change is major.
+7. Open or update the pull request; label `high-impact` when the change is major. Merge it yourself once validation passes (`gh pr merge <n> --auto --merge`).
 
 ## Trust labels
 

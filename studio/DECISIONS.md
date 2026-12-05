@@ -66,3 +66,16 @@ Format:
 - Decision: Phase 1, guard hooks: main accepts only notes-path commits; code waits on task branches. Phase 2: Obsidian opens a dedicated sync clone that stays on `main` (`setup/obsidian-sync-clone.ps1`), the code clone is used for development only.
 - Consequences: studio/OBSIDIAN_SYNC.md
 - Evidence: `git show --stat 9a4f1c8`
+
+## D-007: Equal developer authority; auto-merge after validation
+- Date / by: 2026-12-04, username34577 (+ Claude, run from username34577's account at their written instruction)
+- Status: **Accepted**. Supersedes D-004 and the owner-approval rules in CLAUDE.md, studio/WORKFLOW.md (old rule 11), studio/SECURITY.md, studio/ownership.json, .github/CODEOWNERS and the `needs-owner-approval` label.
+- Context: username34577 authorized djacheta as an equal studio administrator across the Life-is-Roblox33 organization. Both developers and both Claude accounts have equal authority and no longer need each other's approval for development or infrastructure changes.
+- Decision:
+  - Both developers are `admin` in `studio/ownership.json` with every approval category; either may commit, push, merge their own PR, change infra/CI/hooks/skills, manage repositories, develop games, install tools and expand the vault.
+  - Merging: after validation (WORKFLOW rule 8) the author merges with `gh pr merge <n> --auto --merge`. Repo auto-merge is on. Required CI checks are added with `github-protect-main.ps1 -Apply -RequireChecks` once GitHub Actions runs on v2 again (disabled as of 2026-12-04).
+  - `needs-owner-approval` becomes `high-impact`: a visibility label with a review packet, not a gate. CODEOWNERS lists both admins, for review routing only.
+  - Kept: task claims and `--ack-conflict`, heads-up on shared areas, validation, secret scanning, public/private separation (studio-intel), and a human yes from the developer running the session for paid services, production publishing, repo deletion/visibility and deleting shared data.
+  - GitHub enforcement (applied 2026-12-04): rulesets `main: no force push or deletion` and `task branches: no force push`, no bypass actors, so admins are bound too.
+- Consequences: the same policy applies to every org repo. studio-intel follows v2's CLAUDE.md; rulesets there need GitHub Team (private repo on the Free plan). New repos inherit it through `dev/studio/new_game_repo.py` (admins in ownership.json, both admins in CODEOWNERS).
+- Evidence: issue #27; rulesets 28806538 and 28806539 (`gh api repos/Life-is-Roblox33/v2/rulesets`); `allow_auto_merge: true`.
